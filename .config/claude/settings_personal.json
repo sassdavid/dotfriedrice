@@ -10,7 +10,11 @@
     "DO_NOT_TRACK": "1",
     "FORCE_AUTOUPDATE_PLUGINS": "1"
   },
-  "attribution": false,
+  "attribution": {
+    "commit": "",
+    "pr": "",
+    "sessionUrl": false
+  },
   "enabledMcpjsonServers": [
     "terraform",
     "terragrunt-docs"
@@ -54,6 +58,9 @@
       "effortLevel": "high"
     },
     "claude-sonnet-5-5": {
+      "effortLevel": "high"
+    },
+    "claude-fable-5-2": {
       "effortLevel": "high"
     }
   },
