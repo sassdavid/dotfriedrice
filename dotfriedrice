@@ -2746,7 +2746,7 @@ ${C_BLUE}tmux:${C_RESET}
 $(tmux -V)
 
 ${C_BLUE}Neovim:${C_RESET}
-$(mise x neovim -- nvim --version)
+$(nvim --version)
 
 ${C_BLUE}Fastfetch:${C_RESET}
 EOF
@@ -2758,9 +2758,9 @@ EOF
   # Also, on a first install within WSL 2, the font to allow glyphs isn't there
   # until you take manual action. macOS already has a compatible font.
   if [[ "${TERM}" == "linux" || ("${DOTFRIEDRICE_FIRST_RUN}" == "1" && "${OS_IN_WSL}" == "1") ]]; then
-    mise x fastfetch -- fastfetch --config none
+    fastfetch --config none
   else
-    mise x fastfetch -- fastfetch
+    fastfetch
   fi
 }
 
@@ -2794,6 +2794,16 @@ install_mise_tools() {
   _info "INSTALL MISE TOOLS"
 
   mise install
+
+  # In hook mode (interactive shell) mise only refreshes PATH from the prompt
+  # hook, which never fires inside this script. Re-export it so later steps
+  # (configure_tools, tpm's install_plugins, healthcheck) can call tools
+  # installed just now directly, such as tmux on Debian.
+  #
+  # set_theme keeps `mise x` because dfr-theme-set also calls it outside of
+  # this script, e.g. from a launcher where mise is not activated.
+  local shell_name=${ZSH_VERSION:+zsh}${BASH_VERSION:+bash}
+  eval "$(mise env -s "${shell_name}")"
 }
 
 configure_tools() {
@@ -2801,12 +2811,12 @@ configure_tools() {
 
   curl -fsSL https://raw.githubusercontent.com/fastfetch-cli/fastfetch/refs/heads/dev/completions/fastfetch.zsh -o "${XDG_DATA_HOME}/zsh/completions/_fastfetch"
   curl -fsSL https://raw.githubusercontent.com/eza-community/eza/refs/heads/main/completions/zsh/_eza -o "${XDG_DATA_HOME}/zsh/completions/_eza"
-  mise x fd -- fd --gen-completions=zsh >"${XDG_DATA_HOME}/zsh/completions/_fd"
-  mise x bat -- bat --completion zsh >"${XDG_DATA_HOME}/zsh/completions/_bat"
-  mise x ripgrep -- rg --generate complete-zsh >"${XDG_DATA_HOME}/zsh/completions/_rg"
-  mise x 1password-cli -- op completion zsh >"${XDG_DATA_HOME}/zsh/completions/_op"
-  mise x kafkactl -- kafkactl completion zsh >"${XDG_DATA_HOME}/zsh/completions/_kafkactl"
-  mise x github:mongodb/mongodb-atlas-cli -- atlas completion zsh >"${XDG_DATA_HOME}/zsh/completions/_atlas"
+  fd --gen-completions=zsh >"${XDG_DATA_HOME}/zsh/completions/_fd"
+  bat --completion zsh >"${XDG_DATA_HOME}/zsh/completions/_bat"
+  rg --generate complete-zsh >"${XDG_DATA_HOME}/zsh/completions/_rg"
+  op completion zsh >"${XDG_DATA_HOME}/zsh/completions/_op"
+  kafkactl completion zsh >"${XDG_DATA_HOME}/zsh/completions/_kafkactl"
+  atlas completion zsh >"${XDG_DATA_HOME}/zsh/completions/_atlas"
 
   printf "\nConfigured completions\n"
 }

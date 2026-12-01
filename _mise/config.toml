@@ -5,7 +5,6 @@ experimental = true
 fetch_remote_versions_timeout = "60s"
 http_timeout = "60s"
 lockfile = true
-locked_verify_provenance = true
 not_found_auto_install = false
 use_versions_host = false
 minimum_release_age = "0s"
