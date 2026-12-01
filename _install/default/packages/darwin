@@ -39,16 +39,21 @@ export DEFAULT_PACKAGES_BREW=(
 )
 
 export DEFAULT_PACKAGES_BREW_CASK=(
+  "1password"
+  "adguard"
   "ghostty"
   "iina"
+  "jetbrains-toolbox"
   "key-codes"
   "keyboardcleantool"
   "maccy"
   "obsidian"
   "orbstack"
   "pearcleaner"
+  "signal"
   "transmission"
   "viscosity"
+  "wispr-flow"
 )
 
 export DEFAULT_MISE_DARWIN=(
@@ -56,13 +61,18 @@ export DEFAULT_MISE_DARWIN=(
   "age"
   "amazon-ecr-credential-helper"
   "argocd"
+  "aube"
   "awscli"
   "betterleaks"
   "claude"
+  "cosign"
   "dua"
   "fnox"
   "gdu"
   "gh"
+  "github:mongodb/mongodb-atlas-cli"
+  "github:sassdavid/relgap"
+  "github:sassdavid/tfcensus"
   "gitui"
   "golangci-lint"
   "groovy"
@@ -74,6 +84,7 @@ export DEFAULT_MISE_DARWIN=(
   "kubeconform"
   "kubectl"
   "maven"
+  "mongosh"
   "pkl"
   "pre-commit"
   "ruff"
@@ -83,5 +94,6 @@ export DEFAULT_MISE_DARWIN=(
   "tflint"
   "usage"
   "uv"
+  "yamllint"
   "zoxide"
 )
