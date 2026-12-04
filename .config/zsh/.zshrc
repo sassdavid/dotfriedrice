@@ -37,7 +37,70 @@ setopt HIST_IGNORE_ALL_DUPS    # Never add duplicate entries.
 setopt HIST_IGNORE_SPACE       # Ignore commands that start with a space.
 setopt HIST_REDUCE_BLANKS      # Remove unnecessary blank lines.
 
-# Enable mise to manage various programming runtime versions.
+# Use modern completion system. Other than enabling globdots for showing
+# hidden files, these ares values in the default generated zsh config.
+#
+# compinit has to run before `mise activate`: when compdef isn't defined yet,
+# mise's activation runs a `compinit -i` of its own, and two compinit runs with
+# different fpaths rebuild .zcompdump on every shell start.
+# https://mise.jdx.dev/dev-tools/packslip-resources.html
+
+# `brew shellenv` exports FPATH, so nested shells (tmux, editors) inherit
+# duplicate entries. compinit counts the files of a duplicated directory twice,
+# the dump records them once, and that mismatch also rebuilds .zcompdump on
+# every shell start.
+typeset -U fpath
+
+# When two files complete the same command, the one earlier in fpath wins:
+#   - Completions cached by _dfr_comp (further down) come first so they can
+#     take over a wrong one, e.g. zsh's own _du also claims gdu.
+#   - zsh-completions comes last so it only fills in commands that nothing
+#     else completes, it's installed by dfr-update-zsh-plugins.
+ZSH_COMPLETIONS_CACHE="${XDG_CACHE_HOME}/zsh/completions"
+[[ -d "${ZSH_COMPLETIONS_CACHE}" ]] || mkdir -p "${ZSH_COMPLETIONS_CACHE}"
+fpath=(
+  "${ZSH_COMPLETIONS_CACHE}"
+  "${fpath[@]}"
+  "${XDG_DATA_HOME}/zsh/completions"
+  "${XDG_DATA_HOME}/zsh-completions/src"
+)
+
+autoload -Uz compinit && compinit
+_comp_options+=(globdots)
+
+autoload -U +X bashcompinit && bashcompinit
+
+# fzf-tab draws the completion menu, so zsh's own menu stays off and group
+# descriptions avoid escape sequences, both as the fzf-tab README configures.
+zstyle ":completion:*" menu no
+zstyle ":completion:*" auto-description "specify: %d"
+zstyle ":completion:*" completer _expand _complete _correct _approximate
+zstyle ":completion:*:descriptions" format "[%d]"
+zstyle ":completion:*" group-name ""
+
+# dircolors is a GNU utility that's not on macOS by default. With this not
+# being used on macOS it means zsh's complete menu won't have colors.
+command -v dircolors >/dev/null 2>&1 && eval "$(dircolors -b)"
+
+# Color file names in completion lists from LS_COLORS like the fzf-tab README
+# does, or fall back to zsh's default colors. LS_COLORS isn't faked on macOS
+# on purpose: eza lets LS_COLORS override the theme.yml of the current theme.
+if [[ -n "${LS_COLORS:-}" ]]; then
+  # zsh syntax: split on ":" into one style value per entry, quoting it would
+  # join them back into one.
+  # shellcheck disable=SC2086,SC2296
+  zstyle ":completion:*" list-colors ${(s.:.)LS_COLORS}
+else
+  zstyle ":completion:*" list-colors ""
+fi
+zstyle ":completion:*" list-prompt %SAt %p: Hit TAB for more, or the character to insert%s
+zstyle ":completion:*" matcher-list "" "m:{a-z}={A-Z}" "m:{a-zA-Z}={A-Za-z}" "r:|[._-]=* r:|=* l:|=*"
+zstyle ':completion:*' select-prompt %SScrolling active: current selection at %p%s
+zstyle ":completion:*" use-compctl false
+zstyle ":completion:*" verbose true
+
+# Enable mise to manage various programming runtime versions. Activation puts
+# the tools on PATH right away, so nothing below needs a separate hook-env.
 SHELL_NAME=${ZSH_VERSION:+zsh}${BASH_VERSION:+bash}
 
 if type "${HOME}/.local/bin/mise" &>/dev/null; then
@@ -47,38 +110,8 @@ if type "${HOME}/.local/bin/mise" &>/dev/null; then
     eval "$("${HOME}/.local/bin/mise" activate "$SHELL_NAME" --shims)"
   fi
 fi
-eval "$("${HOME}/.local/bin/mise" hook-env)"
 
-eval "$($(which fnox) activate "$SHELL_NAME")"
-
-# Use modern completion system. Other than enabling globdots for showing
-# hidden files, these ares values in the default generated zsh config.
-
-fpath+="${XDG_DATA_HOME}/zsh/completions"
-
-autoload -Uz compinit && compinit
-_comp_options+=(globdots)
-
-autoload -U +X bashcompinit && bashcompinit
-
-zstyle ":completion:*" menu select=2
-zstyle ":completion:*" auto-description "specify: %d"
-zstyle ":completion:*" completer _expand _complete _correct _approximate
-zstyle ":completion:*" format "Completing %d"
-zstyle ":completion:*" group-name ""
-
-# dircolors is a GNU utility that's not on macOS by default. With this not
-# being used on macOS it means zsh's complete menu won't have colors.
-command -v dircolors >/dev/null 2>&1 && eval "$(dircolors -b)"
-
-# shellcheck disable=SC2016,SC2296
-zstyle ":completion:*:default" list-colors '${(s.:.)LS_COLORS}'
-zstyle ":completion:*" list-colors ""
-zstyle ":completion:*" list-prompt %SAt %p: Hit TAB for more, or the character to insert%s
-zstyle ":completion:*" matcher-list "" "m:{a-z}={A-Z}" "m:{a-zA-Z}={A-Za-z}" "r:|[._-]=* r:|=* l:|=*"
-zstyle ':completion:*' select-prompt %SScrolling active: current selection at %p%s
-zstyle ":completion:*" use-compctl false
-zstyle ":completion:*" verbose true
+command -v fnox >/dev/null 2>&1 && eval "$(fnox activate "$SHELL_NAME")"
 
 # Use Vim key binds.
 bindkey -v
@@ -125,21 +158,24 @@ export GPG_TTY
 # zsh-autosuggestions settings.
 export ZSH_AUTOSUGGEST_BUFFER_MAX_SIZE=20
 
-# Load / source zsh plugins.
+# Load / source zsh plugins. fzf-tab has to load after compinit but before
+# plugins that wrap widgets such as fast-syntax-highlighting and
+# zsh-autosuggestions (fzf-tab README).
+# shellcheck disable=SC1091
+. "${XDG_DATA_HOME}/fzf-tab/fzf-tab.plugin.zsh"
 # shellcheck disable=SC1091
 . "${XDG_DATA_HOME}/fast-syntax-highlighting/fast-syntax-highlighting.plugin.zsh"
 # shellcheck disable=SC1091
 . "${XDG_DATA_HOME}/zsh-autosuggestions/zsh-autosuggestions.zsh"
 # shellcheck disable=SC1091
 #. "${XDG_DATA_HOME}/zsh-vi-mode/zsh-vi-mode.plugin.zsh"
-# shellcheck disable=SC1091
-. "${XDG_DATA_HOME}/fzf-tab/fzf-tab.plugin.zsh"
 
 # Ensure colors match by using FZF_DEFAULT_OPTS.
 zstyle ":fzf-tab:*" use-fzf-default-opts yes
 
-# Preview file contents when tab completing directories.
-zstyle ":fzf-tab:complete:cd:*" fzf-preview "ls --color=always \${realpath}"
+# Preview directory contents when tab completing cd, eza is installed on every
+# platform and follows the current theme.
+zstyle ":fzf-tab:complete:cd:*" fzf-preview "eza -1 --color=always \${realpath}"
 
 # Load aliases if they exist.
 # shellcheck disable=SC1091
@@ -151,41 +187,121 @@ zstyle ":fzf-tab:complete:cd:*" fzf-preview "ls --color=always \${realpath}"
 # shellcheck disable=SC1091
 if [ -f "${XDG_CONFIG_HOME}/zsh/.aliases.local" ]; then . "${XDG_CONFIG_HOME}/zsh/.aliases.local"; fi
 
-# Set autosuggestions
-eval "$("${HOME}/.local/bin/mise" completion "$SHELL_NAME")"
+# Tool completions.
+#
+# Tools installed with mise's packslip backend (aube, fnox, hk, usage) get
+# their completions from `mise activate`, nothing to do here for them.
+#
+# The rest print a completion script. Sourcing each one on every start cost
+# ~430ms for 13 tools, so _dfr_comp caches the scripts in ZSH_COMPLETIONS_CACHE
+# (first in fpath) where compinit only autoloads them on the first <Tab>. A
+# script is regenerated when its tool's binary changes (path and mtime), e.g.
+# after a mise or brew upgrade. Delete the directory to rebuild all of them.
+#
+#   _dfr_comp [--gap] [--file <path>] <command> [<args that print the script>]
+#
+#   --gap   only cache it while nothing else completes <command>, for tools
+#           whose brew and pacman packages ship a completion but whose mise
+#           installs (Debian) don't
+#   --file  copy <path>, relative to the binary's real directory, instead of
+#           running the tool, for releases that ship a completion file
+zmodload -F zsh/stat b:zstat
+_dfr_comp() {
+  local gap=0 rel=""
+  while [[ "${1}" == --* ]]; do
+    case "${1}" in
+    --gap) gap=1 ;;
+    --file)
+      rel="${2}"
+      shift
+      ;;
+    esac
+    shift
+  done
 
-complete -C "$(which aws_completer)" aws
-complete -C "$(which terraform)" terraform
-complete -C "$(which terragrunt)" -C "$(which terraform)" terragrunt
+  local cmd="${1}"
+  shift
+  local bin="${commands[${cmd}]:-}"
+  local file="${ZSH_COMPLETIONS_CACHE}/_${cmd}"
+  local stamp_file="${ZSH_COMPLETIONS_CACHE}/${cmd}.stamp"
+  local tmp="${ZSH_COMPLETIONS_CACHE}/${cmd}.$$.tmp"
+  local stamp="" old="" first=""
+  local -a mtime=()
 
+  [[ -n "${bin}" ]] || return 0
+  [[ "${gap}" == 1 && ! -e "${file}" && -n "${_comps[${cmd}]:-}" ]] && return 0
+
+  zstat -A mtime +mtime -- "${bin}" 2>/dev/null || return 0
+  stamp="${bin}:${mtime[1]}"
+  [[ -r "${stamp_file}" ]] && IFS= read -r old <"${stamp_file}"
+  [[ -s "${file}" && "${old}" == "${stamp}" ]] && return 0
+
+  if [[ -n "${rel}" ]]; then
+    cp -f -- "${bin:A:h}/${rel}" "${tmp}" 2>/dev/null
+  else
+    "${bin}" "$@" >|"${tmp}" 2>/dev/null
+  fi
+
+  # Only keep real completion scripts, never an error message or empty output.
+  [[ -s "${tmp}" ]] && IFS= read -r first <"${tmp}"
+  if [[ "${first}" == "#compdef"* ]]; then
+    mv -f -- "${tmp}" "${file}"
+    print -r -- "${stamp}" >|"${stamp_file}"
+    unfunction "_${cmd}" 2>/dev/null
+    autoload -Uz "_${cmd}"
+    compdef "_${cmd}" "${cmd}"
+  else
+    rm -f -- "${tmp}"
+  fi
+}
+
+# Only with a terminal: with --shims, commands resolve to mise's shims and the
+# stamps would flip between both kinds of shells.
+if [[ -t 0 ]]; then
+  _dfr_comp argocd completion zsh
+  _dfr_comp atlas completion zsh
+  _dfr_comp betterleaks completion zsh
+  _dfr_comp cosign completion zsh
+  _dfr_comp dua completions zsh
+  _dfr_comp gdu completion zsh
+  _dfr_comp gh completion -s zsh
+  _dfr_comp golangci-lint completion zsh
+  _dfr_comp helm completion zsh
+  _dfr_comp k9s completion zsh
+  _dfr_comp kafkactl completion zsh
+  _dfr_comp kubectl completion zsh
+  _dfr_comp mise completion zsh
+  _dfr_comp op completion zsh
+  _dfr_comp relgap completion zsh
+  _dfr_comp ruff generate-shell-completion zsh
+  _dfr_comp terraform-docs completion zsh
+  _dfr_comp terraform-mcp-server completion zsh
+  _dfr_comp tfcensus completion zsh
+  _dfr_comp uv generate-shell-completion zsh
+  _dfr_comp uvx --generate-shell-completion zsh
+
+  _dfr_comp --gap bat --completion zsh
+  _dfr_comp --gap delta --generate-completion zsh
+  _dfr_comp --gap fd --gen-completions zsh
+  _dfr_comp --gap rg --generate complete-zsh
+  _dfr_comp --gap yq shell-completion zsh
+  _dfr_comp --gap --file autocomplete/_hyperfine hyperfine
+  _dfr_comp --gap --file completions/_zoxide zoxide
+fi
+
+# These tools only ship bash style completers, which is also how their vendors
+# document zsh (through bashcompinit). bashcompinit evals the -C command when
+# completing, so a plain command name resolves through PATH: no fork here and
+# it keeps working after a mise upgrade. terragrunt completes its own commands
+# and terraform completes the ones terragrunt passes through.
+[[ -n "${commands[aws_completer]:-}" ]] && complete -C aws_completer aws
+[[ -n "${commands[terraform]:-}" ]] && complete -C terraform terraform
+[[ -n "${commands[terragrunt]:-}" && -n "${commands[terraform]:-}" ]] &&
+  complete -C terragrunt -C terraform terragrunt
+
+# Complete scripts whose shebang is `usage`, such as adq and vpn-connect.
 # shellcheck disable=SC1090
-. <(argocd completion "$SHELL_NAME")
-# shellcheck disable=SC1090
-. <(dua completions "$SHELL_NAME")
-# shellcheck disable=SC1090
-. <(fnox completion "$SHELL_NAME")
-# shellcheck disable=SC1090
-. <(gh completion -s "$SHELL_NAME")
-# shellcheck disable=SC1090
-. <(golangci-lint completion "$SHELL_NAME")
-# shellcheck disable=SC1090
-. <(helm completion "$SHELL_NAME")
-# shellcheck disable=SC1090
-. <(k9s completion "$SHELL_NAME")
-# shellcheck disable=SC1090
-. <(kubectl completion "$SHELL_NAME")
-# shellcheck disable=SC1090
-. <(ruff generate-shell-completion "$SHELL_NAME")
-# shellcheck disable=SC1090
-. <(terraform-docs completion "$SHELL_NAME")
-# shellcheck disable=SC1090
-. <(usage --completions "$SHELL_NAME")
-# shellcheck disable=SC1090
-. <(usage generate completion-init "$SHELL_NAME")
-# shellcheck disable=SC1090
-. <(uv generate-shell-completion "$SHELL_NAME")
-# shellcheck disable=SC1090
-. <(yq shell-completion "$SHELL_NAME")
+command -v usage >/dev/null 2>&1 && . <(usage generate completion-init "$SHELL_NAME")
 
 # eval additional
 eval "$(zoxide init --cmd cd "$SHELL_NAME")"

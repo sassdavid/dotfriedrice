@@ -2809,14 +2809,22 @@ install_mise_tools() {
 configure_tools() {
   _info "CONFIGURE TOOLS COMPLETION"
 
-  curl -fsSL https://raw.githubusercontent.com/fastfetch-cli/fastfetch/refs/heads/dev/completions/fastfetch.zsh -o "${XDG_DATA_HOME}/zsh/completions/_fastfetch"
-  curl -fsSL https://raw.githubusercontent.com/eza-community/eza/refs/heads/main/completions/zsh/_eza -o "${XDG_DATA_HOME}/zsh/completions/_eza"
-  fd --gen-completions=zsh >"${XDG_DATA_HOME}/zsh/completions/_fd"
-  bat --completion zsh >"${XDG_DATA_HOME}/zsh/completions/_bat"
-  rg --generate complete-zsh >"${XDG_DATA_HOME}/zsh/completions/_rg"
-  op completion zsh >"${XDG_DATA_HOME}/zsh/completions/_op"
-  kafkactl completion zsh >"${XDG_DATA_HOME}/zsh/completions/_kafkactl"
-  atlas completion zsh >"${XDG_DATA_HOME}/zsh/completions/_atlas"
+  # Tools that print their own completion script are cached by zsh itself, see
+  # _dfr_comp in .zshrc, which regenerates them when a tool gets upgraded.
+  #
+  # eza and fastfetch can't print theirs. brew and pacman ship it with the
+  # package but mise installs (Debian) don't, so fetch the file of the
+  # installed version there.
+  if [ "${OS_DISTRO}" == "debian" ]; then
+    local completions_dir="${XDG_DATA_HOME}/zsh/completions"
+    local eza_version=
+    local fastfetch_version=
+    eza_version="$(eza --version | grep -Eo "v[0-9]+\.[0-9]+\.[0-9]+" | head -n 1)"
+    fastfetch_version="$(fastfetch --version | grep -Eo "[0-9]+\.[0-9]+\.[0-9]+" | head -n 1)"
+
+    curl -fsSL "https://raw.githubusercontent.com/eza-community/eza/refs/tags/${eza_version}/completions/zsh/_eza" -o "${completions_dir}/_eza"
+    curl -fsSL "https://raw.githubusercontent.com/fastfetch-cli/fastfetch/refs/tags/${fastfetch_version}/completions/fastfetch.zsh" -o "${completions_dir}/_fastfetch"
+  fi
 
   printf "\nConfigured completions\n"
 }
