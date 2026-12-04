@@ -1,7 +1,7 @@
 # Claude Code changelog review
 
-Last reviewed: **2.1.327**, reviewed 2026-11-18.
-Next review starts at the first `## ` heading above `## 2.1.327`.
+Last reviewed: **2.1.336**, reviewed 2026-12-04.
+Next review starts at the first `## ` heading above `## 2.1.336`.
 
 Sources:
 
@@ -12,9 +12,134 @@ Sources:
   `modelOverrides`; network-config.md for the stream watchdogs
 - the installed binary: `strings -n 3 "$(readlink -f "$(which claude)")"`, for the
   settings key order in `claude_switch` and anything the docs leave out
+- for the `subagent-rows` mod: https://code.claude.com/docs/en/plugins/mods/reference.md
+  (render sites), plugins/create.md (skills-directory plugins) and the `AgentRow` props
+  in https://github.com/anthropics/claude-code/blob/main/mods/types/claude-code.d.ts
+- Context7's Claude Code docs lag behind: on 2026-12-04 they still described the
+  pre-2.1.336 `used_percentage`. Read the code.claude.com `.md` pages instead.
 
 `claude_switch` does no migration. When a key is retired, edit the settings files by
 hand; the script only writes the keys it owns.
+
+## 2.1.328 to 2.1.336
+
+No new models. `subagentStatusLine` is replaced by a mod, and every profile now uses a
+1M auto-compact window.
+
+Applied:
+
+- `subagentStatusLine` is replaced by the `subagent-rows` mod in
+  `.config/claude/mods/subagent-rows/`. The condition set in the 2.1.327 note was met:
+  `AgentRow` is in the mods reference's render-sites table (v2.1.326 and later). The
+  key is also gone from settings-reference and statusline.md. The 2.1.336 binary still
+  runs it, prints the deprecation notice, and gives no removal date.
+  - What it does: the mod hooks `ui.render` for `AgentRow` on the `terminal` surface and
+    passes `body` down. It ports the jq script with the same segments, colours and width
+    budget; for the same input its output matched the script's exactly.
+  - What changed from the script:
+    - Model text (name, label, description) loses control characters, so it can't add
+      escapes or line breaks.
+    - An unnamed agent shows its type (the script showed `task`), and `waiting` gets ◐.
+    - Elapsed time stops when the agent ends.
+    - A 5 s `$.clock.every` redraw replaces the setting's 5 s command tick, so elapsed
+      time keeps moving during long tool calls.
+  - How it loads: a skills-directory plugin. `config_install` links
+    `~/.claude/skills/subagent-rows` to the repo folder, and `create_initial_dirs` now
+    makes `~/.claude/skills`. That works in every profile with no settings key and no
+    absolute path in the tracked personal file. A linked folder is found:
+    `claude plugin list` shows `subagent-rows@skills-dir`. Ruled out:
+    `CLAUDE_CODE_PLUGIN_DIRS` in each profile's `env` (it works, `~` allowed, but needs
+    five entries) and a `directory` marketplace (needs an absolute path).
+  - The `subagentStatusLine` key is removed by hand from all five settings files and
+    from `settings_key_order`. `subagent-statusline.sh` and its `~/.claude` link are
+    deleted.
+  - Tests:
+    - `claude plugin validate` passes and type-checks.
+    - `claude plugin test`: 15 tests cover the formatter, the end clock, an engine mount
+      on `terminal` and `vscode`, and the 5 s redraw on a mocked clock. They pass, also
+      with the Bedrock and Platform env. oxlint passes.
+    - Live in tmux on `personal`: no deprecation notice, and the debug log shows
+      `hooks module subagent-rows@skills-dir loaded`. Two background agents were drawn
+      by the mod (`● Explore 4s 2% +23k opus-5-5 Find retry policy`). Elapsed time moved
+      while the token count stayed flat, `waiting` showed as ◐, and no hook was skipped.
+    - Finished rows left the panel at once, so ✓, ✗, ⊘ and the stopped clock are
+      covered by the tests only.
+  - To change it, edit the repo folder; sessions hot-reload skills-directory mods. Run
+    `claude plugin test .config/claude/mods/subagent-rows` before committing.
+- `"autoCompactWindow": 1000000` is now top-level in every profile and the example, and
+  the `claude_switch` baseline re-asserts it.
+  - Why: 2.1.334 moved 1M models to `auto`, about 400K (compaction near 367K), on cloud
+    providers and with telemetry off. Sessions here reach 500–600K.
+  - Top-level rather than per-model, so model versions released later get it; Claude
+    Code caps it at each model's window.
+  - Personal's per-model entries were dropped as redundant. They came from answering
+    Keep to the one-time 400K prompt on 2026-12-02.
+  - Checked live: `/autocompact` reports `1m tokens (from settings)`. A size saved
+    later with `/autocompact` or the `/config` row goes under `modelSettings` and wins
+    for that model.
+  - Checked with a scratch `HOME` and `DOTFRIEDRICE_PATH`: every mode leaves the
+    migrated `.local` files byte-identical, and a fresh bootstrap of `bedrock` and
+    `platform` reproduces them. An unmigrated file keeps its `subagentStatusLine`.
+- `statusline.sh`: since 2.1.336, `used_percentage` counts against the auto-compact
+  window, as `/context` does.
+  - No input field names the window, so the script recovers it from the rounding. In
+    the binary, the percentage is a `Math.round` integer clamped to 0–100.
+  - The label reads `400k/1m` when the window is smaller than the model's, `~400k/1m`
+    below 10% where the bounds are too wide, and `1m` as before otherwise.
+  - The bar thresholds are unchanged: red at 90% comes before compaction on any window.
+    Before the first response no label shows, where it used to show a wrong `200k`.
+  - Tested with mock input for 1M, auto 400K, 500K, 600K, 250K, a 200K model and a
+    clamped 100%. shellcheck and shfmt pass.
+- Settings key order in the 2.1.336 binary: unchanged. The `claude_switch` comment now
+  says 2.1.336.
+
+Checked and left as they are:
+
+- Explore (correction): the built-in Explore has run on the main session's model
+  since 2.1.198 (sub-agents.md). Here that is Opus 5.5, confirmed live
+  (`opus-5-5` in its row). The notes in the 2.1.285 and 2.1.317 sections are
+  corrected. It stays on Opus by choice. A user agent named `Explore` with
+  `model: haiku` would override the built-in.
+- Code Mode (experimental) is available on Bedrock, Agent Platform, Foundry and Claude
+  Platform on AWS since 2.1.331, and with feature flags or telemetry off since 2.1.329.
+  - Not on by default in any profile. To try it, start a session from the shell with
+    `CLAUDE_CODE_EXPERIMENTAL_CODE_MODE=1 claude`. Claude Code ignores that variable in
+    project settings.
+  - Requirements met: v2.1.323 or later (v2.1.331 for cloud providers), the Opus,
+    Sonnet and Haiku 5.5 and Fable 5.2 pins (the bedrock-app ARNs map to them), an
+    interactive terminal, and the native build.
+  - Limits:
+    - A Code Mode session resumes only with Code Mode on.
+    - One run on the subscription can't be resumed on Bedrock.
+    - Scripts stop after 10 minutes.
+    - No Remote Control, Chrome or computer use.
+    - Auto mode reviews the code, not each call.
+  - Every release from 2.1.328 to 2.1.336 fixed Code Mode bugs. Community reports
+    (unverified) claim 17–37% fewer input tokens, with some tasks slower.
+- `CLAUDE_STREAM_IDLE_TIMEOUT_MS=600000` now also lengthens the 5-minute connection
+  limit on cloud providers (fixed in 2.1.328). Kept.
+- `awaySummaryEnabled` and `promptSuggestionEnabled` stay at their defaults. A prompt
+  suggestion is mostly cache reads, and the recap is small.
+- New opt-in knobs stay unset: `CLAUDE_CODE_WEBFETCH_SILENCE_MS` and
+  `BASH_DEFAULT_BACKGROUND_TIMEOUT_MS` (2.1.336, the latter SDK and cloud only),
+  `CLAUDE_CODE_RETRY_WATCHDOG_MAX_SUBAGENT_MODEL_LIMIT_WAIT_MS` (2.1.336),
+  `CLAUDE_CODE_DISABLE_REPLAYED_THINKING_PROBE` (2.1.334),
+  `CLAUDE_CODE_STOP_HOOK_BLOCK_CAP` (2.1.333), `CLAUDE_CODE_DISABLE_RESPONSE_COMPRESSION`
+  (2.1.331), `CLAUDE_CODE_FULL_SIGN_IN_LINK` (2.1.330),
+  `CLAUDE_CODE_DISABLE_DEFERRED_TOOL_RESUME` (2.1.328).
+- Not relevant here:
+  - Enterprise Admin Console items (2.1.330–2.1.336) and the managed-only
+    `allowedAdminConsoleOrgUUIDs`, `disableWindowsBashCommandSplit` and `modelPricing`
+    cache keys.
+  - Managed `extraKnownMarketplaces` auto-updating from 2026-11-30.
+  - Aliases: `sonnet` on Bedrock stays Sonnet 4.5 (2.1.332), and here it is pinned. The
+    Mantle `sonnet` fix.
+  - `deniedMcpServers` name entries now hide only the named connector (2.1.330). The
+    entries here name plugin servers.
+  - The `aws login` awsAuthRefresh fix (2.1.333). The profiles use `aws sso login`.
+  - The Bedrock small fast model region change (2.1.335).
+  - easel charts (personal only; turn off in `/config`), and spinner tips and verbs
+    moving into built-in plugins (`/plugin`).
 
 ## 2.1.320 to 2.1.327
 
@@ -143,8 +268,10 @@ Checked and left as they are:
   conversation only if the cache has gone cold by the next message. Off:
   `idleCompaction: false` or `/config`.
 - Subagents on another model (2.1.317) use that model's `modelSettings` effort or its
-  default, not the session's. Haiku 5.5 Explore runs at `medium`, as intended in
-  2.1.293. `CLAUDE_CODE_SUBAGENT_EFFORT` (2.1.316) stays unset.
+  default, not the session's. Haiku 5.5 background work runs at `medium`, as intended
+  in 2.1.293. `CLAUDE_CODE_SUBAGENT_EFFORT` (2.1.316) stays unset. (Corrected
+  2026-12-04: this said Explore runs on Haiku 5.5. The built-in Explore has run on the
+  main session's model since 2.1.198, so here it is Opus 5.5 at the session's effort.)
 - `claude -p` with no permission mode starts in `default` on third-party providers
   or with telemetry off (2.1.302). Interactive sessions still start in auto. No
   script in this repo runs `claude -p`; pass `--permission-mode auto` if one does.
@@ -258,9 +385,10 @@ Applied:
 
 Checked and left as they are:
 
-- No `modelSettings["claude-haiku-5-5"].effortLevel`. Haiku runs the Explore subagent and
-  background work, where the Claude Code default of `medium` is the better trade.
-  Opus 5.5 and Sonnet 5.5 stay at `high`.
+- No `modelSettings["claude-haiku-5-5"].effortLevel`. Haiku runs background work, where
+  the Claude Code default of `medium` is the better trade. Opus 5.5 and Sonnet 5.5 stay
+  at `high`. (Corrected 2026-12-04: this also named the Explore subagent, which has run
+  on the main session's model since 2.1.198.)
 - `MCP_PROTOCOL_NEGOTIATION=auto` stays. 2.1.292 made stdio servers negotiate by default
   on every provider. The mcp docs still say claude.ai connector servers are probed in
   sessions without feature flags only with `auto`, and every profile has

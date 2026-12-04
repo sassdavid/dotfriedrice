@@ -19,6 +19,7 @@ eval "$(jq -r '
   @sh "MODEL_ID=\(.model.id // "")",
   @sh "FAST_MODE=\(.fast_mode // false)",
   @sh "THINKING=\(.thinking.enabled // false)",
+  @sh "PROMPT_TOTAL=\($prompt_tokens)",
   @sh "CACHE_PCT=\(if $prompt_tokens > 0
                    then (($u.cache_read_input_tokens // 0) * 100 / $prompt_tokens | floor)
                    else -1 end)",
@@ -249,7 +250,56 @@ printf -v FILL '%*s' "${FILLED}" ''
 printf -v REST '%*s' "$((BAR_WIDTH - FILLED))" ''
 BAR="${FILL// /█}${REST// /░}"
 
-((CONTEXT_SIZE >= 900000)) && CTX_LABEL=1m || CTX_LABEL=200k
+# 1000000 -> 1m, 200000 -> 200k, 367500 -> 368k.
+fmt_tokens() {
+  local n=$1
+  if ((n >= 1000000 && n % 1000000 == 0)); then
+    printf '%dm' $((n / 1000000))
+  else
+    printf '%dk' $(((n + 500) / 1000))
+  fi
+}
+
+CTX_LABEL=""
+((CONTEXT_SIZE > 0)) && CTX_LABEL=$(fmt_tokens "${CONTEXT_SIZE}")
+
+# Since 2.1.336 used_percentage counts against the auto-compact window, not the
+# full one, so the bar shows how near compaction is. The input names no window:
+# it is recovered from the rounding, pct = round(tokens * 100 / window), which
+# puts it between tokens*100/(pct+0.5) and tokens*100/(pct-0.5). When the full
+# window fits, the label stays as it was; otherwise it reads 400k/1m. Under 10%
+# the bounds are too wide to tell 500k from 600k, so the size is marked ~.
+if ((PROMPT_TOTAL > 0 && PCT > 0 && CONTEXT_SIZE > 0)); then
+  if ((PCT < 100)); then
+    WIN_LO=$(((PROMPT_TOTAL * 200 + 2 * PCT) / (2 * PCT + 1)))
+    WIN_HI=$((PROMPT_TOTAL * 200 / (2 * PCT - 1)))
+    WIN_EST=$((PROMPT_TOTAL * 100 / PCT))
+  else
+    # Clamped at 100: only the upper bound is known. Compaction is due.
+    WIN_LO=100000
+    WIN_HI=$((PROMPT_TOTAL * 200 / 199))
+    WIN_EST=${WIN_HI}
+  fi
+  # No auto-compact window is smaller than 100k.
+  ((WIN_EST < 100000)) && WIN_EST=100000
+  if ((CONTEXT_SIZE < WIN_LO || CONTEXT_SIZE > WIN_HI)); then
+    WIN=""
+    if ((PCT >= 10 && PCT < 100)); then
+      # Windows are set in round sizes: take the roundest that fits.
+      for step in 100000 50000 10000; do
+        c=$(((WIN_EST + step / 2) / step * step))
+        if ((c >= WIN_LO && c <= WIN_HI)); then
+          WIN=$(fmt_tokens "${c}")
+          break
+        fi
+      done
+      : "${WIN:=$(fmt_tokens "${WIN_EST}")}"
+    else
+      WIN="~$(fmt_tokens $(((WIN_EST + 25000) / 50000 * 50000)))"
+    fi
+    CTX_LABEL="${WIN}/${CTX_LABEL}"
+  fi
+fi
 
 LINE2="${BAR_COLOR}${BAR}${RESET} ${PCT}% ${DIM}${CTX_LABEL}${RESET}"
 # Re-sent each turn, so this is the cost driver.

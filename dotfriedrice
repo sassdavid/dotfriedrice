@@ -1360,7 +1360,7 @@ create_initial_dirs() {
     "${XDG_CONFIG_HOME}/mise" \
     "${XDG_DATA_HOME}/zsh/completions" \
     "${HOME}/.aws" \
-    "${HOME}/.claude"
+    "${HOME}/.claude/skills"
 
   if [ -z "${GNUPGHOME:-}" ]; then
     # bashsupport disable=BP2001

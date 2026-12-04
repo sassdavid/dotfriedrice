@@ -29,10 +29,6 @@
     "command": "~/.claude/statusline.sh",
     "refreshInterval": 10
   },
-  "subagentStatusLine": {
-    "type": "command",
-    "command": "~/.claude/subagent-statusline.sh"
-  },
   "enabledPlugins": {
     "claude-md-management@claude-plugins-official": true,
     "document-skills@anthropic-agent-skills": true,
@@ -58,6 +54,7 @@
       "effortLevel": "high"
     }
   },
+  "autoCompactWindow": 1000000,
   "tui": "fullscreen",
   "theme": "auto"
 }

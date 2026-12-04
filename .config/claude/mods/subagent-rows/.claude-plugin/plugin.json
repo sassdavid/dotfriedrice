@@ -1,0 +1,8 @@
+{
+  "name": "subagent-rows",
+  "version": "1.0.0",
+  "description": "Draws each subagent's row in the agent panel: status, type, progress, elapsed time, context use, effort and model",
+  "author": {
+    "name": "sassdavid"
+  }
+}

@@ -45,10 +45,11 @@ models_table="${dotfriedrice_claude}/models.json"
 # Claude Code rewrites settings in its own schema key order, so generated files
 # follow it to stay byte-stable across an in-app /model or /config change. A subset
 # of the top-level keys of the settings zod object in the Claude Code binary
-# (2.1.280, unchanged through 2.1.327), in that object's order; the schemastore schema
+# (2.1.280, unchanged through 2.1.336), in that object's order; the schemastore schema
 # orders them differently. To refresh, find `bashOutputMaxChars:` in strings(1)
 # output and walk its enclosing object. 2.1.280 moved bashOutputMaxChars up
 # between disableAllHooks and statusLine, and placed modelSettings after effortLevel.
+# subagentStatusLine is left out: the subagent-rows mod replaced it (2.1.336).
 # shellcheck disable=SC2016  # "$schema" is a JSON key, not a shell expansion
 settings_key_order='[
   "$schema", "apiKeyHelper", "proxyAuthHelper", "awsCredentialExport",
@@ -56,7 +57,7 @@ settings_key_order='[
   "attribution", "includeCoAuthoredBy", "includeGitInstructions", "permissions",
   "model", "fallbackModel", "availableModels", "modelOverrides",
   "enabledMcpjsonServers", "deniedMcpServers", "hooks", "disableAllHooks",
-  "bashOutputMaxChars", "statusLine", "subagentStatusLine", "enabledPlugins",
+  "bashOutputMaxChars", "statusLine", "enabledPlugins",
   "extraKnownMarketplaces", "skipWebFetchPreflight", "sandbox",
   "feedbackSurveyRate", "promptCacheTtl", "subagentPromptCacheTtl",
   "alwaysThinkingEnabled", "effortLevel", "modelSettings", "autoCompactWindow",
@@ -87,7 +88,13 @@ settings_baseline_jq='
     # Opus 5.5 and Sonnet 5.5 launched at medium; a pre-per-model /effort no
     # longer carries over.
     | .modelSettings["claude-opus-5-5"].effortLevel = "high"
-    | .modelSettings["claude-sonnet-5-5"].effortLevel = "high";
+    | .modelSettings["claude-sonnet-5-5"].effortLevel = "high"
+    # Since 2.1.334 the default on 1M models is auto, about 400K. Sessions here
+    # run past 500K, so every profile compacts near the full window. Top-level,
+    # so model versions released later get it too; Claude Code caps it at the
+    # context window of each model. A /autocompact size saved under modelSettings
+    # wins over it.
+    | .autoCompactWindow = 1000000;
 '
 
 # Sorts the keys named in $ref into $ref order, as Claude Code does on every write,

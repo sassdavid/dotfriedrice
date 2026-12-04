@@ -33,10 +33,6 @@
     "command": "~/.claude/statusline.sh",
     "refreshInterval": 10
   },
-  "subagentStatusLine": {
-    "type": "command",
-    "command": "~/.claude/subagent-statusline.sh"
-  },
   "enabledPlugins": {
     "claude-md-management@claude-plugins-official": true,
     "document-skills@anthropic-agent-skills": true,
@@ -55,21 +51,16 @@
   "skipWebFetchPreflight": true,
   "modelSettings": {
     "claude-opus-5-5": {
-      "effortLevel": "high",
-      "autoCompactWindow": 1000000
+      "effortLevel": "high"
     },
     "claude-sonnet-5-5": {
-      "effortLevel": "high",
-      "autoCompactWindow": 1000000
+      "effortLevel": "high"
     },
     "claude-fable-5-2": {
-      "effortLevel": "high",
-      "autoCompactWindow": 1000000
-    },
-    "claude-haiku-5-5": {
-      "autoCompactWindow": 1000000
+      "effortLevel": "high"
     }
   },
+  "autoCompactWindow": 1000000,
   "tui": "fullscreen",
   "theme": "auto"
 }
