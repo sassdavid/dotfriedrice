@@ -1,9 +1,12 @@
-# fnox secrets for everything under $HOME.
+# fnox secrets for everything under $HOME. This is the author's file: it reads
+# from the author's 1Password account and vault.
 #
-# The install script links this file to ~/.config/fnox.toml, which fnox finds
-# from any directory under $HOME. The file is only ever loaded through that
-# link: _fnox/ is not a name fnox looks for, so inside this repo it doesn't load
-# a second time, closer than the cache, and make fnox call 1Password.
+# It is opt-in. Set SECRETS_FNOX_CONFIG in dotfriedrice-config to this file, or
+# to your own copy with your own provider and secrets. The install script then
+# links it to ~/.config/fnox.toml, which fnox finds from any directory under
+# $HOME. The file is only ever loaded through that link: _fnox/ is not a name
+# fnox looks for, so inside this repo it doesn't load a second time, closer
+# than the cache, and make fnox call 1Password.
 #
 # This repo is public: only 1Password references go here, never values or
 # ciphertext. Values live in the "dotfriedrice" vault. Every machine keeps an
@@ -27,8 +30,8 @@ vault = "dotfriedrice"
 [secrets]
 GITHUB_TOKEN = { provider = "dotfriedrice", value = "GitHub/credential", env = true, description = "GitHub personal access token" }
 
-NEXUS_USERNAME = { provider = "dotfriedrice", value = "Nexus/username", env = "exec", description = "Loxon Nexus username" }
-NEXUS_PASSWORD = { provider = "dotfriedrice", value = "Nexus/password", env = "exec", description = "Loxon Nexus password" }
+NEXUS_USERNAME = { provider = "dotfriedrice", value = "Nexus/username", env = "exec", description = "Nexus username" }
+NEXUS_PASSWORD = { provider = "dotfriedrice", value = "Nexus/password", env = "exec", description = "Nexus password" }
 
 MONGODB_ATLAS_CLIENT_ID = { provider = "dotfriedrice", value = "MongoDB-Atlas/username", env = "exec", description = "MongoDB Atlas service account client ID" }
 MONGODB_ATLAS_CLIENT_SECRET = { provider = "dotfriedrice", value = "MongoDB-Atlas/credential", env = "exec", description = "MongoDB Atlas service account client secret" }

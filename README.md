@@ -344,34 +344,47 @@ to `signingkey` in `~/.config/git/config.local.{name}`.
 
 #### Secrets (fnox + 1Password)
 
-[fnox](https://fnox.jdx.dev) loads secrets from 1Password. The values stay in
-the `dotfriedrice` vault. [_fnox/home.toml](./_fnox/home.toml) only holds
-references to them, and is linked to `~/.config/fnox.toml`, so it applies in
-every directory under `$HOME`.
+This is optional and off by default: nothing here needs 1Password or any other
+secret provider unless you turn it on.
 
-Each machine keeps an encrypted copy of the values in
-`~/.config/fnox.local.toml`, so shells and commands never wait on 1Password.
-The copy is encrypted to the machine's own post-quantum
-[age](https://age-encryption.org) key, `~/.config/fnox/age.txt`. The install
-script creates that key and `~/.config/fnox/config.toml` if they don't exist.
-To fill or refresh the copy, sign in to the 1Password CLI and run:
+[fnox](https://fnox.jdx.dev) can load secrets in every directory under
+`$HOME` from a config file that only holds references to them, such as
+1Password items. [_fnox/home.toml](./_fnox/home.toml) is mine. It reads from my
+1Password account and vault, so to use this, copy it and change the provider
+and secrets to your own (any fnox provider works). Keep your copy anywhere,
+except at a name fnox looks for inside a repo, such as `fnox.toml` or
+`.config/fnox.toml`. Then point `dotfriedrice-config` at it:
+
+```sh
+export SECRETS_FNOX_CONFIG="${DOTFRIEDRICE_PATH}/_fnox/home.toml"
+```
+
+The install script then links that file to `~/.config/fnox.toml`. It also
+creates this machine's post-quantum [age](https://age-encryption.org) key,
+`~/.config/fnox/age.txt`, and `~/.config/fnox/config.toml`, if they don't
+exist. Each machine keeps an encrypted copy of the values in
+`~/.config/fnox.local.toml`, so shells and commands never wait on 1Password. To
+fill or refresh the copy, sign in to your provider (`op` for 1Password), open a
+new shell and run:
 
 ```sh
 fnox-sync
 ```
 
-Run it again after you change a value in 1Password or edit `home.toml`.
+Run it again after you change a value in the vault or edit the file. Until the
+first sync, every prompt reads from the provider itself.
 
-Most secrets stay out of the interactive shell (`env = "exec"`), so editors
-and AI agents started from it don't see them. Give a secret to just the command
-that needs it (single quotes, so the inner shell expands the variables):
+Most of my secrets stay out of the interactive shell (`env = "exec"`), so
+editors and AI agents started from it don't see them. Give a secret to just the
+command that needs it (single quotes, so the inner shell expands the
+variables):
 
 ```sh
 fnox exec --only 'NEXUS_*' -- sh -c 'curl -u "$NEXUS_USERNAME:$NEXUS_PASSWORD" ...'
 ```
 
 `atlas` is a shell function (see `.config/zsh/.aliases`) that does this for the
-Atlas credentials, so `atlas ...` works as usual.
+Atlas credentials when your fnox config has them, so `atlas ...` works as usual.
 
 ### 🪟 Extra WSL 2 steps
 

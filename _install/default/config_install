@@ -14,7 +14,6 @@ export DEFAULT_CONFIG_INSTALL=(
   "ln -fns \"\${DOTFRIEDRICE_PATH}/.config/git/config\" \"\${XDG_CONFIG_HOME}/git/config\""
   "ln -fns \"\${DOTFRIEDRICE_PATH}/.config/gnupg/gpg-agent.conf\" \"\${XDG_CONFIG_HOME}/gnupg/gpg-agent.conf\""
   "ln -fns \"\${DOTFRIEDRICE_PATH}/.config/k9s/config.yaml\" \"\${XDG_CONFIG_HOME}/k9s/config.yaml\""
-  "ln -fns \"\${DOTFRIEDRICE_PATH}/_fnox/home.toml\" \"\${HOME}/.config/fnox.toml\""
   "ln -fns \"\${DOTFRIEDRICE_PATH}/_mise/config.toml\" \"\${XDG_CONFIG_HOME}/mise/config.toml\""
   "ln -fns \"\${DOTFRIEDRICE_PATH}/_mise/mise.lock\" \"\${XDG_CONFIG_HOME}/mise/mise.lock\""
   "ln -fns \"\${DOTFRIEDRICE_PATH}/.config/nvim\" \"\${XDG_CONFIG_HOME}/nvim\""

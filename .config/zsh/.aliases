@@ -41,16 +41,25 @@ alias cng="fd -HIptd '.*/.angular/cache$' -x rm -rf"
 
 alias gr="fd -Htd --glob '**/.git' ~/src/ | sort -u"
 
-# Refresh the encrypted cache of the fnox secrets in _fnox/home.toml from
-# 1Password. It has to run from $HOME so the cache lands next to
-# ~/.config/fnox.toml, in ~/.config/fnox.local.toml.
-alias fnox-sync='(cd ~ && fnox sync --provider sync-age --local-file --force && chmod 600 .config/fnox.local.toml)'
+# Refresh fnox's encrypted local cache of the secrets in ~/.config/fnox.toml
+# (SECRETS_FNOX_CONFIG in dotfriedrice-config) from their providers. It runs
+# from $HOME so the cache lands next to that file, in ~/.config/fnox.local.toml.
+fnox-sync() {
+  if [[ ! -e "${HOME}/.config/fnox.toml" ]]; then
+    printf "fnox-sync: no ~/.config/fnox.toml, set SECRETS_FNOX_CONFIG in dotfriedrice-config\n" >&2
+    return 1
+  fi
 
-# The Atlas credentials are fnox exec-only secrets, so give them to atlas alone.
-# fnox only finds _fnox/home.toml under $HOME; elsewhere atlas runs without them.
+  (cd "${HOME}" && fnox sync --provider sync-age --local-file --force && chmod 600 .config/fnox.local.toml)
+}
+
+# Atlas credentials are exec-only fnox secrets, so only atlas gets them. fnox
+# finds ~/.config/fnox.toml only under $HOME, and without those secrets in it
+# atlas runs as usual.
 atlas() {
-  if [[ "${PWD}" == "${HOME}" || "${PWD}" == "${HOME}"/* ]]; then
-    fnox exec --only 'MONGODB_ATLAS_*' -- atlas "$@"
+  if [[ "${PWD}/" == "${HOME}/"* ]] && command -v fnox >/dev/null 2>&1 &&
+    command grep -qsE "^[[:space:]]*MONGODB_ATLAS_CLIENT_ID[[:space:]]*=" "${HOME}/.config/fnox.toml"; then
+    fnox exec --only "MONGODB_ATLAS_*" -- atlas "$@"
   else
     command atlas "$@"
   fi

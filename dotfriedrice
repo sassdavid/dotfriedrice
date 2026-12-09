@@ -426,6 +426,21 @@ if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
       "ln -fns \"\${DOTFRIEDRICE_PATH}/.config/git/config.local.${identity}\" \"\${XDG_CONFIG_HOME}/git/config.local.${identity}\""
     )
   done
+
+  # Opt-in: the secrets file is personal (it names your own vaults), so it only
+  # gets linked when you point SECRETS_FNOX_CONFIG at one.
+  SECRETS_FNOX_CONFIG="${SECRETS_FNOX_CONFIG:-}"
+
+  if [ -n "${SECRETS_FNOX_CONFIG}" ]; then
+    [ -f "${SECRETS_FNOX_CONFIG}" ] ||
+      _error "SECRETS_FNOX_CONFIG is set to '${SECRETS_FNOX_CONFIG}' but that file doesn't exist"
+
+    # fnox finds ~/.config/fnox.toml, not $XDG_CONFIG_HOME, as the config for
+    # every directory under $HOME.
+    CONFIG_INSTALL+=(
+      "ln -fns $(printf "%q" "${SECRETS_FNOX_CONFIG}") \"\${HOME}/.config/fnox.toml\""
+    )
+  fi
 fi
 
 # -----------------------------------------------------------------------------
@@ -2832,9 +2847,18 @@ configure_tools() {
 configure_fnox() {
   _info "CONFIGURE FNOX"
 
-  # _fnox/home.toml, linked to ~/.config/fnox.toml, holds 1Password references.
-  # This creates each machine's own key and fnox global config, the target
-  # `fnox-sync` caches the values to. Existing files are never changed.
+  if [ -z "${SECRETS_FNOX_CONFIG}" ]; then
+    _skipping "SECRETS_FNOX_CONFIG isn't set in your dotfriedrice-config"
+    return
+  fi
+
+  command -v age-keygen >/dev/null 2>&1 ||
+    _error "SECRETS_FNOX_CONFIG is set but age-keygen isn't installed, don't skip 'age' in your mise packages"
+
+  # SECRETS_FNOX_CONFIG, linked to ~/.config/fnox.toml, holds references to
+  # your secrets. This creates each machine's own key and fnox global config,
+  # the target `fnox-sync` caches the values to. Existing files are never
+  # changed.
   local fnox_dir="${FNOX_CONFIG_DIR:-${XDG_CONFIG_HOME}/fnox}"
   local key_file="${fnox_dir}/age.txt"
   local config_file="${fnox_dir}/config.toml"
@@ -2869,7 +2893,7 @@ EOF
     echo "'${config_file}' has been created"
   fi
 
-  printf "\nSign in to 1Password, then run fnox-sync in a new shell to cache your secrets\n"
+  printf "\nSign in to your secret providers (e.g. 1Password), then run fnox-sync in a new shell\n"
 }
 
 completed_message() {

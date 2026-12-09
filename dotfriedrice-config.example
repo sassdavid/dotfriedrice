@@ -319,3 +319,21 @@ declare -A GIT_IDENTITIES_EXTRAS=()
 
 export GIT_IDENTITIES
 export GIT_IDENTITIES_EXTRAS
+
+# -----------------------------------------------------------------------------
+# Secrets (fnox)
+# -----------------------------------------------------------------------------
+
+# A fnox config file with the secrets to load in every directory under $HOME.
+# It gets linked to ~/.config/fnox.toml. Empty means off: nothing is linked or
+# created, and nothing needs 1Password or any other secret provider.
+#
+# _fnox/home.toml is the author's file. It reads from the author's 1Password
+# account and vault, so copy it and change the provider and secrets to your own
+# (any fnox provider works, not only 1Password). Your copy can live anywhere,
+# but not at a name fnox looks for inside a repo, such as fnox.toml or
+# .config/fnox.toml. When set, the install also creates this machine's age key
+# and fnox global config for the encrypted local cache that fnox-sync fills.
+# See the "Secrets (fnox + 1Password)" section of the README.
+#export SECRETS_FNOX_CONFIG="${DOTFRIEDRICE_PATH}/_fnox/home.toml"
+export SECRETS_FNOX_CONFIG=""
