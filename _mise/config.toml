@@ -102,7 +102,7 @@ windows-x64 = { url = "https://github.com/deviceinsight/kafkactl-plugins/release
 
 [tools."github:mongodb/mongodb-atlas-cli"]
 version = "latest"
-version_prefix = "atlascli/v"
+version_prefix = "v"
 
 # release.json lists only the current release: re-checksumming an older locked
 # version fails ("could not resolve the configured checksum"), so lock with --bump.
