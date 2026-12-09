@@ -41,6 +41,21 @@ alias cng="fd -HIptd '.*/.angular/cache$' -x rm -rf"
 
 alias gr="fd -Htd --glob '**/.git' ~/src/ | sort -u"
 
+# Refresh the encrypted cache of the fnox secrets in _fnox/home.toml from
+# 1Password. It has to run from $HOME so the cache lands next to
+# ~/.config/fnox.toml, in ~/.config/fnox.local.toml.
+alias fnox-sync='(cd ~ && fnox sync --provider sync-age --local-file --force && chmod 600 .config/fnox.local.toml)'
+
+# The Atlas credentials are fnox exec-only secrets, so give them to atlas alone.
+# fnox only finds _fnox/home.toml under $HOME; elsewhere atlas runs without them.
+atlas() {
+  if [[ "${PWD}" == "${HOME}" || "${PWD}" == "${HOME}"/* ]]; then
+    fnox exec --only 'MONGODB_ATLAS_*' -- atlas "$@"
+  else
+    command atlas "$@"
+  fi
+}
+
 # Smart AWS SSO login function that uses --no-browser only in WSL2
 assol() {
   if [[ "$1" == "--no-browser" ]]; then

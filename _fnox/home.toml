@@ -1,0 +1,41 @@
+# fnox secrets for everything under $HOME.
+#
+# The install script links this file to ~/.config/fnox.toml, which fnox finds
+# from any directory under $HOME. The file is only ever loaded through that
+# link: _fnox/ is not a name fnox looks for, so inside this repo it doesn't load
+# a second time, closer than the cache, and make fnox call 1Password.
+#
+# This repo is public: only 1Password references go here, never values or
+# ciphertext. Values live in the "dotfriedrice" vault. Every machine keeps an
+# encrypted copy in ~/.config/fnox.local.toml (made by `fnox-sync`, see
+# .config/zsh/.aliases), so reading a secret never calls 1Password. Run
+# fnox-sync after you change a value in 1Password or edit this file.
+#
+# env = "exec" keeps a secret out of the interactive shell and everything it
+# starts, editors and AI agents included. Ask for it when you need it:
+#   fnox exec --only 'MONGODB_ATLAS_*' -- atlas ...
+# Set env = true to load a secret into every shell.
+#
+# Keep settings per secret: top-level `env` or `if_missing` would apply to every
+# project config under $HOME too.
+
+[providers.dotfriedrice]
+type = "1password"
+account = "my.1password.com"
+vault = "dotfriedrice"
+
+[secrets]
+GITHUB_TOKEN = { provider = "dotfriedrice", value = "GitHub/credential", env = true, description = "GitHub personal access token" }
+
+NEXUS_USERNAME = { provider = "dotfriedrice", value = "Nexus/username", env = "exec", description = "Loxon Nexus username" }
+NEXUS_PASSWORD = { provider = "dotfriedrice", value = "Nexus/password", env = "exec", description = "Loxon Nexus password" }
+
+MONGODB_ATLAS_CLIENT_ID = { provider = "dotfriedrice", value = "MongoDB-Atlas/username", env = "exec", description = "MongoDB Atlas service account client ID" }
+MONGODB_ATLAS_CLIENT_SECRET = { provider = "dotfriedrice", value = "MongoDB-Atlas/credential", env = "exec", description = "MongoDB Atlas service account client secret" }
+
+BITBUCKET_USER = { provider = "dotfriedrice", value = "Bitbucket/username", env = "exec", description = "Bitbucket user" }
+BITBUCKET_API_TOKEN = { provider = "dotfriedrice", value = "Bitbucket/credential", env = "exec", description = "Bitbucket API token" }
+
+JENKINS_PASSWORD = { provider = "dotfriedrice", value = "Jenkins/password", env = "exec", description = "Jenkins password" }
+
+AOC_SESSION = { provider = "dotfriedrice", value = "Advent-of-Code/credential", env = "exec", description = "Advent of Code session cookie" }

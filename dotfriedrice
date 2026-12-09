@@ -2829,6 +2829,49 @@ configure_tools() {
   printf "\nConfigured completions\n"
 }
 
+configure_fnox() {
+  _info "CONFIGURE FNOX"
+
+  # _fnox/home.toml, linked to ~/.config/fnox.toml, holds 1Password references.
+  # This creates each machine's own key and fnox global config, the target
+  # `fnox-sync` caches the values to. Existing files are never changed.
+  local fnox_dir="${FNOX_CONFIG_DIR:-${XDG_CONFIG_HOME}/fnox}"
+  local key_file="${fnox_dir}/age.txt"
+  local config_file="${fnox_dir}/config.toml"
+
+  mkdir -p "${fnox_dir}"
+
+  if [ -f "${key_file}" ]; then
+    _skipping "'${key_file}' already exists"
+  else
+    # age-keygen makes a post-quantum (ML-KEM-768 + X25519) key by default
+    # and writes it with 0600 permissions.
+    age-keygen -o "${key_file}"
+    echo "'${key_file}' has been created"
+  fi
+
+  if [ -f "${config_file}" ]; then
+    _skipping "'${config_file}' already exists"
+  else
+    local recipient=
+    recipient="$(age-keygen -y "${key_file}")"
+
+    cat <<EOF >"${config_file}"
+# This machine's fnox global config, not managed by dotfriedrice.
+# sync-age encrypts the local cache made by fnox-sync, ~/.config/fnox.local.toml,
+# to this machine's key. key_file wins over FNOX_AGE_KEY_FILE.
+
+[providers.sync-age]
+type = "age"
+recipients = ["${recipient}"]
+key_file = "${key_file}"
+EOF
+    echo "'${config_file}' has been created"
+  fi
+
+  printf "\nSign in to 1Password, then run fnox-sync in a new shell to cache your secrets\n"
+}
+
 completed_message() {
   _info "NEXT STEPS (MAKE IT YOUR OWN)"
 
@@ -3119,6 +3162,7 @@ if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
   configure_git
   configure_shell
   configure_tools
+  configure_fnox
   install_tmux_plugins
   set_theme "${@}"
   healthcheck

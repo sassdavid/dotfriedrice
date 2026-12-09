@@ -342,6 +342,37 @@ The `program =` line is pre-filled but left commented out — to activate signin
 you only need to uncomment the `[gpg "ssh"]` block and add your key fingerprint
 to `signingkey` in `~/.config/git/config.local.{name}`.
 
+#### Secrets (fnox + 1Password)
+
+[fnox](https://fnox.jdx.dev) loads secrets from 1Password. The values stay in
+the `dotfriedrice` vault. [_fnox/home.toml](./_fnox/home.toml) only holds
+references to them, and is linked to `~/.config/fnox.toml`, so it applies in
+every directory under `$HOME`.
+
+Each machine keeps an encrypted copy of the values in
+`~/.config/fnox.local.toml`, so shells and commands never wait on 1Password.
+The copy is encrypted to the machine's own post-quantum
+[age](https://age-encryption.org) key, `~/.config/fnox/age.txt`. The install
+script creates that key and `~/.config/fnox/config.toml` if they don't exist.
+To fill or refresh the copy, sign in to the 1Password CLI and run:
+
+```sh
+fnox-sync
+```
+
+Run it again after you change a value in 1Password or edit `home.toml`.
+
+Most secrets stay out of the interactive shell (`env = "exec"`), so editors
+and AI agents started from it don't see them. Give a secret to just the command
+that needs it (single quotes, so the inner shell expands the variables):
+
+```sh
+fnox exec --only 'NEXUS_*' -- sh -c 'curl -u "$NEXUS_USERNAME:$NEXUS_PASSWORD" ...'
+```
+
+`atlas` is a shell function (see `.config/zsh/.aliases`) that does this for the
+Atlas credentials, so `atlas ...` works as usual.
+
 ### 🪟 Extra WSL 2 steps
 
 In addition to the Linux side of things, there's a few config files that I have
