@@ -7,7 +7,7 @@
 #USAGE name "vpn-connect"
 #USAGE bin "vpn-connect"
 #USAGE about "Control Viscosity VPN connections, including AWS Client VPN endpoints."
-#USAGE long_about "macOS only, and Viscosity must be running.\n\nEvery environment-specific value lives in ~/.config/vpn-connect/profiles.conf, outside the dotfiles repo. See profiles.conf.example for the format, or point VPN_CONNECT_CONFIG somewhere else.\n\nA 'kind = viscosity' profile drives a connection Viscosity already has. Its credentials and a live TOTP come from 1Password and are typed into the credential dialog through macOS Accessibility, which your terminal needs access to under System Settings > Privacy & Security > Accessibility.\n\nA 'kind = aws-clientvpn' profile describes an AWS Client VPN endpoint. --sync downloads its configuration and imports it into Viscosity under a name you control, and Viscosity then handles authentication itself, whether SAML in the browser or a client certificate, so nothing is typed.\n\nOne aws-clientvpn profile can cover many endpoints: set name-template to build each connection name from the endpoint's own tags, and a newly created endpoint needs no config change. --discover shows what a template resolves to.\n\nRequires bash >= 5.0, plus jq and op for 1Password profiles and the AWS CLI for aws-clientvpn profiles."
+#USAGE long_about "macOS only, and Viscosity must be running.\n\nEvery environment-specific value lives in ~/.config/vpn-connect/profiles.conf, outside the dotfiles repo. See profiles.conf.example for the format, or point VPN_CONNECT_CONFIG somewhere else.\n\nA 'kind = viscosity' profile drives a connection Viscosity already has. Its credentials and a live TOTP come from 1Password and are typed into the credential dialog through macOS Accessibility, which your terminal needs access to under System Settings > Privacy & Security > Accessibility.\n\nA 'kind = aws-clientvpn' profile describes an AWS Client VPN endpoint. --sync downloads its configuration and imports it into Viscosity under a name you control, and Viscosity then handles authentication itself, whether SAML in the browser or a client certificate, so nothing is typed. --sync closes Viscosity's import notice through the same Accessibility access.\n\nConnecting or syncing from a terminal hands focus back to it once Viscosity or the SAML sign-in in your default browser is done with it, unless you have switched to another app meanwhile.\n\nOne aws-clientvpn profile can cover many endpoints: set name-template to build each connection name from the endpoint's own tags, and a newly created endpoint needs no config change. --discover shows what a template resolves to.\n\nRequires bash >= 5.0, plus jq and op for 1Password profiles and the AWS CLI for aws-clientvpn profiles."
 #USAGE unknown_flags "error"
 #USAGE arg "[target]" help="Profile name, or a connection name Viscosity already has. Defaults to the first profile. With --discover, a profile name prefix."
 #USAGE flag "-s --status" help="Show the state of every Viscosity connection"
@@ -47,6 +47,8 @@ fi
 readonly DEFAULT_TIMEOUT=30
 readonly WEB_AUTH_TIMEOUT=180
 readonly IMPORT_TIMEOUT=30
+readonly NOTICE_TIMEOUT=5
+readonly VISCOSITY_BUNDLE_ID="com.viscosityvpn.Viscosity"
 CONFIG_FILE="${VPN_CONNECT_CONFIG:-${XDG_CONFIG_HOME:-${HOME}/.config}/vpn-connect/profiles.conf}"
 readonly CONFIG_FILE
 
@@ -67,6 +69,13 @@ PROFILE_TIMEOUT=""
 
 SNAPSHOT=""
 SNAPSHOT_LOADED=false
+
+# Set by remember_focus, read by restore_focus.
+FOCUS_APP=""
+BROWSER_APP=""
+
+# The background sign-in assistant, while one runs.
+ASSIST_PID=""
 
 if [[ -t 2 && -z "${NO_COLOR:-}" ]]; then
   readonly C_GREEN=$'\033[0;32m'
@@ -98,6 +107,9 @@ make_tmpdir() {
 
 cleanup() {
   ((${#TMPDIRS[@]} == 0)) || rm -rf "${TMPDIRS[@]}"
+  stop_web_auth_assist || true
+  # Here rather than only on success, so a failed or timed-out connect also hands focus back.
+  restore_focus || true
 }
 
 require_macos() {
@@ -162,8 +174,10 @@ list_profiles() {
   ' "${CONFIG_FILE}"
 }
 
+# Process substitution rather than a pipe: grep -q exits at the first match, and under
+# pipefail the writer's resulting SIGPIPE could fail the pipeline despite the match.
 is_profile() {
-  list_profiles | grep -qxF -- "${1}"
+  grep -qxF -- "${1}" < <(list_profiles)
 }
 
 # "connection<TAB>profile" for profiles that name exactly one connection. Reading the file
@@ -590,6 +604,173 @@ APPLESCRIPT
   }
 }
 
+# --- focus -------------------------------------------------------------------------------
+
+# Viscosity stays in front after the credential dialog or the import notice closes, and the
+# SAML sign-in leaves the browser in front, so the terminal that ran the command loses focus.
+
+# Prints the bundle IDs of the frontmost app and of the default https handler, which is
+# where Viscosity sends the SAML sign-in, tab-separated. NSWorkspace needs no Automation or
+# Accessibility permission, unlike asking System Events.
+focus_state() {
+  osascript -l JavaScript <<'JXA' 2>/dev/null
+ObjC.import('AppKit');
+const ws = $.NSWorkspace.sharedWorkspace;
+const bundleId = (o) => (o.isNil() ? '' : (ObjC.unwrap(o.bundleIdentifier) || ''));
+const handler = ws.URLForApplicationToOpenURL($.NSURL.URLWithString('https://example.com'));
+bundleId(ws.frontmostApplication) + '\t' + (handler.isNil() ? '' : bundleId($.NSBundle.bundleWithURL(handler)));
+JXA
+}
+
+# Only for an interactive local terminal: over SSH, or when another program runs this, the
+# app in front has nothing to do with this run.
+remember_focus() {
+  [[ -t 0 && -t 2 && -z "${SSH_CONNECTION:-}" ]] || return 0
+
+  local state front
+  state=$(focus_state) || return 0
+  IFS=$'\t' read -r front BROWSER_APP <<<"${state}"
+  [[ -n "${front}" && "${front}" != "${VISCOSITY_BUNDLE_ID}" && "${front}" != "${BROWSER_APP}" ]] ||
+    return 0
+  FOCUS_APP="${front}"
+}
+
+# Takes focus back only from an app this run brought forward, so switching to something
+# else during a long SAML sign-in is left alone. `open -b` goes through LaunchServices:
+# since macOS 14's cooperative activation, a background process asking an app to activate
+# itself, as AppleScript's `activate` does, is a request the system is free to ignore.
+restore_focus() {
+  [[ -n "${FOCUS_APP}" ]] || return 0
+
+  local state front _
+  state=$(focus_state) || return 0
+  IFS=$'\t' read -r front _ <<<"${state}"
+  [[ "${front}" == "${VISCOSITY_BUNDLE_ID}" || (-n "${BROWSER_APP}" && "${front}" == "${BROWSER_APP}") ]] ||
+    return 0
+  open -b "${FOCUS_APP}" 2>/dev/null || true
+}
+
+# Viscosity brings itself forward to show "Connection Imported" even when opened with -g.
+# The notice is matched by shape rather than by its localized text: a dialog with no text
+# field and a single button. The credential dialog has text fields, so it never matches.
+dismiss_import_notice() {
+  local out status=0
+  out=$(
+    osascript - "${NOTICE_TIMEOUT}" <<'APPLESCRIPT' 2>&1
+on run argv
+  set deadline to (current date) + ((item 1 of argv) as integer)
+  tell application "System Events"
+    tell process "Viscosity"
+      repeat
+        repeat with w in windows
+          try
+            if (value of attribute "AXSubrole" of w) is "AXDialog" and ¬
+              (count of text fields of w) is 0 and (count of buttons of w) is 1 then
+              perform action "AXPress" of button 1 of w
+              return "Dismissed"
+            end if
+          end try
+        end repeat
+        if (current date) > deadline then return "None"
+        delay 0.25
+      end repeat
+    end tell
+  end tell
+end run
+APPLESCRIPT
+  ) || status=$?
+
+  if ((status != 0)); then
+    log_warn "Could not close Viscosity's import notice; close it by hand."
+    [[ "${out}" != *"-1719"* && "${out}" != *"-25211"* && "${out}" != *"assistive"* ]] ||
+      log_warn "Closing it needs Accessibility access for your terminal, under System Settings > Privacy & Security > Accessibility."
+    return 0
+  fi
+  [[ "${out}" == "Dismissed" ]] || log_info "Viscosity showed no import notice to close."
+}
+
+# --- SAML sign-in assistant --------------------------------------------------------------
+
+# In browser mode an AWS SAML sign-in stops twice even with a live AWS access portal session:
+#
+#   1. macOS asks whether Viscosity may use portal.sso.<region>.amazonaws.com to sign in, the
+#      consent ASWebAuthenticationSession shows whenever it shares the browser's cookies.
+#      It belongs to com.apple.UserNotificationCenter, not to the browser.
+#   2. Safari warns that the portal's form is not secure, because AWS requires the SAML
+#      response to be posted to plain http://127.0.0.1:35001, where Viscosity listens.
+#
+# Both are pressed through Accessibility while this run waits for the connection, and only
+# when they are exactly these prompts: matched by owner, by the AWS hostname they name, and
+# by Safari's language-independent identifiers rather than by their localized text. Each
+# press is reported. Only Safari's warning is handled; another default browser's is left to
+# you. The assistant stops with the wait, and on its own at the deadline it is given.
+start_web_auth_assist() {
+  osascript -l JavaScript - "${PROFILE_TIMEOUT}" "${C_GREEN}[INFO]${C_RESET}" <<'JXA' >/dev/null &
+const PORTAL_HOST = /^portal\.sso\.[a-z0-9-]+\.amazonaws\.com$/;
+const PORTAL_PAGE = /^(https:\/\/)?[a-z0-9-]+\.awsapps\.com(\/|$)/;
+
+const se = Application('System Events');
+
+function attr(el, name) {
+  try { const v = el.attributes.byName(name).value(); return v === null ? '' : String(v); } catch (e) { return ''; }
+}
+
+function press(button) { button.actions.byName('AXPress').perform(); }
+
+// The prompt names the host between locale-specific quotes, so it is split on any of them.
+function approveConsent(say) {
+  for (const p of se.processes.whose({ bundleIdentifier: 'com.apple.UserNotificationCenter' })()) {
+    for (const w of p.windows()) {
+      if (attr(w, 'AXSubrole') !== 'AXSystemDialog') continue;
+      const text = w.staticTexts().map(t => String(t.value() || '')).join(' ');
+      if (!/\bViscosity\b/.test(text)) continue;
+      const host = text.split(/[\s"'„“”‚‘’«»]+/).find(tok => PORTAL_HOST.test(tok));
+      if (!host) continue;
+      press(w.attributes.byName('AXDefaultButton').value());
+      say(`Approved the macOS sign-in prompt for ${host}.`);
+      return;
+    }
+  }
+}
+
+function sendPortalForm(say) {
+  for (const p of se.processes.whose({ bundleIdentifier: 'com.apple.Safari' })()) {
+    for (const w of p.windows()) {
+      const sheets = w.sheets();
+      if (sheets.length !== 1) continue;
+      const sheet = sheets[0];
+      if (sheet.textFields().length !== 0 || sheet.buttons().length !== 2) continue;
+      const address = w.staticTexts().find(t => attr(t, 'AXIdentifier') === 'WEB_BROWSER_ADDRESS_AND_SEARCH_FIELD');
+      if (!address || !PORTAL_PAGE.test(String(address.value() || ''))) continue;
+      const button = sheet.attributes.byName('AXDefaultButton').value();
+      if (attr(button, 'AXIdentifier') !== 'action-button-1') continue;
+      press(button);
+      say("Sent the AWS access portal's sign-in response to Viscosity.");
+      return;
+    }
+  }
+}
+
+function run(argv) {
+  const deadline = Date.now() + Number(argv[0]) * 1000;
+  const say = (msg) => console.log(`${argv[1]} ${msg}`);
+  while (Date.now() < deadline) {
+    try { approveConsent(say); } catch (e) { /* the prompt closed mid-check */ }
+    try { sendPortalForm(say); } catch (e) { /* likewise */ }
+    delay(0.5);
+  }
+}
+JXA
+  ASSIST_PID=$!
+}
+
+stop_web_auth_assist() {
+  [[ -n "${ASSIST_PID}" ]] || return 0
+  kill "${ASSIST_PID}" 2>/dev/null || true
+  wait "${ASSIST_PID}" 2>/dev/null || true
+  ASSIST_PID=""
+}
+
 # --- AWS Client VPN ----------------------------------------------------------------------
 
 # Every endpoint whatever its status; the jq consumers drop only the ones being torn down.
@@ -815,6 +996,12 @@ build_visc_bundle() {
       # Viscosity's own name for the AWS SAML browser flow, and what it writes when it
       # imports an auth-federate config itself.
       printf '#viscosity web-authentication-custom aws\n'
+      # What Viscosity writes when "Open in Web Browser" is chosen with "Always use this
+      # method when authenticating", so the connection never asks. The browser, not
+      # Viscosity's own window, shares the AWS access portal session you are already
+      # signed in to; ephemeral false keeps that sharing.
+      printf '#viscosity web-authentication-method external\n'
+      printf '#viscosity web-authentication-ephemeral false\n'
     fi
     local domain
     while read -r domain; do
@@ -890,8 +1077,8 @@ sync_profile() {
   )
 
   log_info "Importing '${PROFILE_CONNECTION}' into Viscosity..."
-  log_info "Viscosity shows a 'Connection Imported' notice afterwards. It is informational."
-  open -a Viscosity "${bundle}"
+  # -g keeps LaunchServices from bringing Viscosity forward; its own notice still does.
+  open -g -a Viscosity "${bundle}"
 
   # Viscosity registers the connection before the notice is dismissed, so this waits only
   # for the import, which must finish before cleanup removes the source bundle.
@@ -899,6 +1086,9 @@ sync_profile() {
   imported=$(wait_for_import "${PROFILE_CONNECTION}" "${IMPORT_TIMEOUT}")
   [[ "${imported}" == "Imported" ]] ||
     die "Viscosity did not register '${PROFILE_CONNECTION}' within ${IMPORT_TIMEOUT}s."
+
+  # Only after a successful import: on failure the dialog carries Viscosity's reason.
+  dismiss_import_notice
 
   # The connection name, not the profile name: a template profile covers many endpoints
   # and is not itself something you connect to.
@@ -910,24 +1100,49 @@ sync_profile() {
 
 # --- target resolution -------------------------------------------------------------------
 
-# Reads a connection's stored config to work out how it authenticates, so that
-# `vpn <discovered-name>` works without a profile section or an AWS round-trip.
-viscosity_connection_auth() {
+# Prints the path of a connection's stored config, or fails when none carries that name.
+viscosity_connection_config() {
   local -r conn="${1}"
   local dir config name
   for dir in "${HOME}/Library/Application Support/Viscosity/OpenVPN/"*/; do
     config="${dir}config.conf"
     [[ -r "${config}" ]] || continue
     name=$(awk '/^#viscosity name /{ sub(/^#viscosity name /, ""); gsub(/^"|"$/, ""); print; exit }' "${config}")
-    [[ "${name}" == "${conn}" ]] || continue
-    if grep -q '^#viscosity web-authentication' "${config}"; then
-      printf 'web'
-    else
-      printf 'none'
+    if [[ "${name}" == "${conn}" ]]; then
+      printf '%s' "${config}"
+      return 0
     fi
-    return 0
   done
-  printf 'none'
+  return 1
+}
+
+# Reads a connection's stored config to work out how it authenticates, so that
+# `vpn <discovered-name>` works without a profile section or an AWS round-trip.
+viscosity_connection_auth() {
+  local config
+  if config=$(viscosity_connection_config "${1}") &&
+    grep -q '^#viscosity web-authentication' "${config}"; then
+    printf 'web'
+  else
+    printf 'none'
+  fi
+}
+
+# Prints the AWS Client VPN hostname a connection dials, or nothing for any other server.
+viscosity_connection_aws_host() {
+  local config
+  config=$(viscosity_connection_config "${1}") || return 0
+  awk '$1 == "remote" && $2 ~ /^cvpn-endpoint-[0-9a-f]+\..*clientvpn\..*\.amazonaws\.com$/ { print $2; exit }' "${config}"
+}
+
+# The exported config sets remote-random-hostname, so OpenVPN dials <random>.<host>: a
+# wildcard record AWS publishes only while the endpoint has a target network associated.
+# Without one the name does not exist, and Viscosity then stays Disconnected without
+# reporting anything, so the wait would just run out its timeout. dscacheutil asks the
+# system resolver, the one Viscosity uses, and a random label keeps caches out of it.
+aws_endpoint_resolves() {
+  local -r probe="$(printf '%04x%04x%04x' "${RANDOM}" "${RANDOM}" "${RANDOM}").${1}"
+  [[ -n "$(dscacheutil -q host -a name "${probe}" 2>/dev/null)" ]]
 }
 
 # Accepts a profile section name or the name of a connection Viscosity already has. The
@@ -1074,6 +1289,15 @@ connect_profile() {
   *) : ;;
   esac
 
+  local aws_host
+  aws_host=$(viscosity_connection_aws_host "${PROFILE_CONNECTION}")
+  if [[ -n "${aws_host}" ]] && ! aws_endpoint_resolves "${aws_host}"; then
+    log_error "'${PROFILE_CONNECTION}' cannot connect: its endpoint ${aws_host%%.*} does not resolve in DNS."
+    log_error "Its AWS Client VPN endpoint has no target network associated ('${0##*/} --discover' shows"
+    log_error "pending-associate), or your DNS is unreachable. Viscosity would wait silently, so not trying."
+    exit 1
+  fi
+
   local user="" pass="" otp="" creds=""
   if [[ "${PROFILE_AUTH}" == "op-dialog" ]]; then
     require_command op
@@ -1107,15 +1331,19 @@ connect_profile() {
     *) die "[${PROFILE_NAME}] unknown otp-mode: '${PROFILE_OTP_MODE}'" ;;
     esac
     user="" pass="" otp=""
+    # Typing into the dialog needed Viscosity in front; the tunnel needs nothing more from it.
+    restore_focus
   elif [[ "${PROFILE_AUTH}" == "web" ]]; then
     # A cached SAML session connects straight through; otherwise Viscosity asks to open
     # the browser and waits for the sign-in, which is why the timeout is minutes not seconds.
-    log_info "Viscosity handles authentication itself. Watch for a browser prompt."
+    log_info "Viscosity handles authentication itself, in your browser."
+    start_web_auth_assist
   fi
 
   log_info "Waiting for connection (up to ${PROFILE_TIMEOUT}s)..."
   local result
   result=$(wait_for_connected "${PROFILE_CONNECTION}" "${PROFILE_TIMEOUT}")
+  stop_web_auth_assist
 
   case "${result}" in
   Connected) log_info "Connected to '${PROFILE_CONNECTION}'." ;;
@@ -1263,6 +1491,12 @@ main() {
   # Exit rather than resume, so Ctrl+C during a wait stops the script instead of letting
   # the loop carry on.
   trap 'log_warn "Interrupted."; exit 130' INT TERM
+
+  # Only the actions that bring Viscosity or the browser forward.
+  case "${action}" in
+  connect | sync) remember_focus ;;
+  *) : ;;
+  esac
 
   case "${action}" in
   list) list_profiles ;;
