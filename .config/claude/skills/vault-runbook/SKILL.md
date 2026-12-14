@@ -83,6 +83,10 @@ after it, and the index keeps every section heading with a link under it.
 - Move or rename a note with `obsidian move` or `obsidian rename`, never `mv`, so links follow. The
   destination folder must exist first (the CLI does not create it), and the CLI reads stdin, so give
   it `</dev/null` inside a loop.
+- Never let an inline code span cross a line break when wrapping prose: start a new line before
+  it instead. Obsidian's editor ends the span at the line break, and a placeholder such as
+  `<new fingerprint>` left outside it is read as an unclosed HTML tag that turns the rest of the
+  note into HTML. A placeholder in angle brackets belongs inside a code span or a code block.
 - Internal links are wikilinks. Afterwards, `obsidian unresolved` lists nothing new.
 - The CLI exits 0 even on failure: read its output for `Error:`.
 
