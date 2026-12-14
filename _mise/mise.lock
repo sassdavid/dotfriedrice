@@ -226,6 +226,10 @@ url = "https://awscli.amazonaws.com/AWSCLIV2-2.43.7.pkg"
 checksum = "sha256:1b127928d0ab5383fbeba6af3ce03adb67b43d8a8d068c4873efbe9c627a8958"
 url = "https://awscli.amazonaws.com/AWSCLIV2-2.43.7.pkg"
 
+[tools.awscli."platforms.windows-x64"]
+checksum = "sha256:09c98923814c2a00c7df4cc50642ad8e8c4f0a630fc21353e25d521f44ffd80f"
+url = "https://awscli.amazonaws.com/AWSCLIV2-2.43.7.msi"
+
 [[tools.betterleaks]]
 version = "1.10.1"
 backend = "aqua:betterleaks/betterleaks"
@@ -585,97 +589,97 @@ url = "https://github.com/mongodb/mongodb-atlas-cli/releases/download/v1.60.2/mo
 url_api = "https://api.github.com/repos/mongodb/mongodb-atlas-cli/releases/assets/827847653"
 
 [[tools."github:sassdavid/relgap"]]
-version = "0.14.1"
+version = "0.14.2"
 backend = "github:sassdavid/relgap"
 specifiers = ["latest"]
 
 [tools."github:sassdavid/relgap"."platforms.linux-arm64"]
-checksum = "sha256:119a0a0246c35542efb8d66f61a09210708f67623f09cb0861ecc1195889c180"
-url = "https://github.com/sassdavid/relgap/releases/download/v0.14.1/relgap_0.14.1_linux_arm64.tar.gz"
-url_api = "https://api.github.com/repos/sassdavid/relgap/releases/assets/817058063"
+checksum = "sha256:62f782906c1cdc6bb4f94e0bcf4397b549b1d81552ccd4b9c49663459341ea4d"
+url = "https://github.com/sassdavid/relgap/releases/download/v0.14.2/relgap_0.14.2_linux_arm64.tar.gz"
+url_api = "https://api.github.com/repos/sassdavid/relgap/releases/assets/880229081"
 provenance = "github-attestations"
 
 [tools."github:sassdavid/relgap"."platforms.linux-arm64-musl"]
-checksum = "sha256:119a0a0246c35542efb8d66f61a09210708f67623f09cb0861ecc1195889c180"
-url = "https://github.com/sassdavid/relgap/releases/download/v0.14.1/relgap_0.14.1_linux_arm64.tar.gz"
-url_api = "https://api.github.com/repos/sassdavid/relgap/releases/assets/817058063"
+checksum = "sha256:62f782906c1cdc6bb4f94e0bcf4397b549b1d81552ccd4b9c49663459341ea4d"
+url = "https://github.com/sassdavid/relgap/releases/download/v0.14.2/relgap_0.14.2_linux_arm64.tar.gz"
+url_api = "https://api.github.com/repos/sassdavid/relgap/releases/assets/880229081"
 provenance = "github-attestations"
 
 [tools."github:sassdavid/relgap"."platforms.linux-x64"]
-checksum = "sha256:a2fe7cb8ef63cb171d6ac71dee903581f0d7d4e88e71ab1bc86d7ea084c1a8ab"
-url = "https://github.com/sassdavid/relgap/releases/download/v0.14.1/relgap_0.14.1_linux_amd64.tar.gz"
-url_api = "https://api.github.com/repos/sassdavid/relgap/releases/assets/817058064"
+checksum = "sha256:9abf7873037aaf2336dc2f270e382edd80ee704206f9a01ed0c00a4e86229f42"
+url = "https://github.com/sassdavid/relgap/releases/download/v0.14.2/relgap_0.14.2_linux_amd64.tar.gz"
+url_api = "https://api.github.com/repos/sassdavid/relgap/releases/assets/880229087"
 provenance = "github-attestations"
 
 [tools."github:sassdavid/relgap"."platforms.linux-x64-musl"]
-checksum = "sha256:a2fe7cb8ef63cb171d6ac71dee903581f0d7d4e88e71ab1bc86d7ea084c1a8ab"
-url = "https://github.com/sassdavid/relgap/releases/download/v0.14.1/relgap_0.14.1_linux_amd64.tar.gz"
-url_api = "https://api.github.com/repos/sassdavid/relgap/releases/assets/817058064"
+checksum = "sha256:9abf7873037aaf2336dc2f270e382edd80ee704206f9a01ed0c00a4e86229f42"
+url = "https://github.com/sassdavid/relgap/releases/download/v0.14.2/relgap_0.14.2_linux_amd64.tar.gz"
+url_api = "https://api.github.com/repos/sassdavid/relgap/releases/assets/880229087"
 provenance = "github-attestations"
 
 [tools."github:sassdavid/relgap"."platforms.macos-arm64"]
-checksum = "sha256:b1382d4a01f664c265502e59f01cd6b30cf4f7637d6c1cd76e8d68812f8c81db"
-url = "https://github.com/sassdavid/relgap/releases/download/v0.14.1/relgap_0.14.1_darwin_arm64.tar.gz"
-url_api = "https://api.github.com/repos/sassdavid/relgap/releases/assets/817058061"
+checksum = "sha256:bfa5a91aac79883af6b614c6d3c1bdee71d326f92b52b9c4c679822fe1e53d83"
+url = "https://github.com/sassdavid/relgap/releases/download/v0.14.2/relgap_0.14.2_darwin_arm64.tar.gz"
+url_api = "https://api.github.com/repos/sassdavid/relgap/releases/assets/880229079"
 provenance = "github-attestations"
 
 [tools."github:sassdavid/relgap"."platforms.macos-x64"]
-checksum = "sha256:c9670393492c09be5229a844dc55d2821222836fe4c75fbfef62cb3e915371f9"
-url = "https://github.com/sassdavid/relgap/releases/download/v0.14.1/relgap_0.14.1_darwin_amd64.tar.gz"
-url_api = "https://api.github.com/repos/sassdavid/relgap/releases/assets/817058065"
+checksum = "sha256:09e0e0b51eae952134e5ba029f3c6d50a549cb1d556322dea6d4b8db08d846f4"
+url = "https://github.com/sassdavid/relgap/releases/download/v0.14.2/relgap_0.14.2_darwin_amd64.tar.gz"
+url_api = "https://api.github.com/repos/sassdavid/relgap/releases/assets/880229085"
 provenance = "github-attestations"
 
 [tools."github:sassdavid/relgap"."platforms.windows-x64"]
-checksum = "sha256:93e4ce1ad5c3ed54d7e6128c5c607f3ac0f457b4126a527f298e2dd81069ec68"
-url = "https://github.com/sassdavid/relgap/releases/download/v0.14.1/relgap_0.14.1_windows_amd64.zip"
-url_api = "https://api.github.com/repos/sassdavid/relgap/releases/assets/817058173"
+checksum = "sha256:90b416005489d53c406126503485ba795284ffff3f0744c67559cbd9aae5c717"
+url = "https://github.com/sassdavid/relgap/releases/download/v0.14.2/relgap_0.14.2_windows_amd64.zip"
+url_api = "https://api.github.com/repos/sassdavid/relgap/releases/assets/880229230"
 provenance = "github-attestations"
 
 [[tools."github:sassdavid/tfcensus"]]
-version = "0.10.1"
+version = "0.10.2"
 backend = "github:sassdavid/tfcensus"
 specifiers = ["latest"]
 
 [tools."github:sassdavid/tfcensus"."platforms.linux-arm64"]
-checksum = "sha256:0beb32388abafed6e2b36783b3bed5b2912c807f93122ca4f04b5305ae2ce96f"
-url = "https://github.com/sassdavid/tfcensus/releases/download/v0.10.1/tfcensus_0.10.1_linux_arm64.tar.gz"
-url_api = "https://api.github.com/repos/sassdavid/tfcensus/releases/assets/817059033"
+checksum = "sha256:7444e01a1a6b4d0e0a2fe67f995786dc0e7e81bfb26f33879baf3e518685ad9b"
+url = "https://github.com/sassdavid/tfcensus/releases/download/v0.10.2/tfcensus_0.10.2_linux_arm64.tar.gz"
+url_api = "https://api.github.com/repos/sassdavid/tfcensus/releases/assets/880257389"
 provenance = "github-attestations"
 
 [tools."github:sassdavid/tfcensus"."platforms.linux-arm64-musl"]
-checksum = "sha256:0beb32388abafed6e2b36783b3bed5b2912c807f93122ca4f04b5305ae2ce96f"
-url = "https://github.com/sassdavid/tfcensus/releases/download/v0.10.1/tfcensus_0.10.1_linux_arm64.tar.gz"
-url_api = "https://api.github.com/repos/sassdavid/tfcensus/releases/assets/817059033"
+checksum = "sha256:7444e01a1a6b4d0e0a2fe67f995786dc0e7e81bfb26f33879baf3e518685ad9b"
+url = "https://github.com/sassdavid/tfcensus/releases/download/v0.10.2/tfcensus_0.10.2_linux_arm64.tar.gz"
+url_api = "https://api.github.com/repos/sassdavid/tfcensus/releases/assets/880257389"
 provenance = "github-attestations"
 
 [tools."github:sassdavid/tfcensus"."platforms.linux-x64"]
-checksum = "sha256:d5fa4c119b6ac83989711fa6c16df4bf916d51bfb06973d45b1a3d8ea78cb6ef"
-url = "https://github.com/sassdavid/tfcensus/releases/download/v0.10.1/tfcensus_0.10.1_linux_amd64.tar.gz"
-url_api = "https://api.github.com/repos/sassdavid/tfcensus/releases/assets/817058873"
+checksum = "sha256:57f796255b591ec31d292de56b57a612a0df2c4eff430e5bcb96a25c4972ff92"
+url = "https://github.com/sassdavid/tfcensus/releases/download/v0.10.2/tfcensus_0.10.2_linux_amd64.tar.gz"
+url_api = "https://api.github.com/repos/sassdavid/tfcensus/releases/assets/880257377"
 provenance = "github-attestations"
 
 [tools."github:sassdavid/tfcensus"."platforms.linux-x64-musl"]
-checksum = "sha256:d5fa4c119b6ac83989711fa6c16df4bf916d51bfb06973d45b1a3d8ea78cb6ef"
-url = "https://github.com/sassdavid/tfcensus/releases/download/v0.10.1/tfcensus_0.10.1_linux_amd64.tar.gz"
-url_api = "https://api.github.com/repos/sassdavid/tfcensus/releases/assets/817058873"
+checksum = "sha256:57f796255b591ec31d292de56b57a612a0df2c4eff430e5bcb96a25c4972ff92"
+url = "https://github.com/sassdavid/tfcensus/releases/download/v0.10.2/tfcensus_0.10.2_linux_amd64.tar.gz"
+url_api = "https://api.github.com/repos/sassdavid/tfcensus/releases/assets/880257377"
 provenance = "github-attestations"
 
 [tools."github:sassdavid/tfcensus"."platforms.macos-arm64"]
-checksum = "sha256:22219e6450192b013e6191ce821f0e26555aff5a5a7ada98f3c7da858f3e05ef"
-url = "https://github.com/sassdavid/tfcensus/releases/download/v0.10.1/tfcensus_0.10.1_darwin_arm64.tar.gz"
-url_api = "https://api.github.com/repos/sassdavid/tfcensus/releases/assets/817058883"
+checksum = "sha256:14470a8fa28a40dbce31ca414def8fb269156e04cc3fd54d3072c2152a84a66c"
+url = "https://github.com/sassdavid/tfcensus/releases/download/v0.10.2/tfcensus_0.10.2_darwin_arm64.tar.gz"
+url_api = "https://api.github.com/repos/sassdavid/tfcensus/releases/assets/880257388"
 provenance = "github-attestations"
 
 [tools."github:sassdavid/tfcensus"."platforms.macos-x64"]
-checksum = "sha256:c4c0be01b11a707c59ae2cf63c4957987d34c64a966121effd9b7974ec96fd8f"
-url = "https://github.com/sassdavid/tfcensus/releases/download/v0.10.1/tfcensus_0.10.1_darwin_amd64.tar.gz"
-url_api = "https://api.github.com/repos/sassdavid/tfcensus/releases/assets/817058884"
+checksum = "sha256:c6f29533e02a6b1dfa62eb3b84543f9020063e148febffb710dfaa43140ed82b"
+url = "https://github.com/sassdavid/tfcensus/releases/download/v0.10.2/tfcensus_0.10.2_darwin_amd64.tar.gz"
+url_api = "https://api.github.com/repos/sassdavid/tfcensus/releases/assets/880257391"
 provenance = "github-attestations"
 
 [tools."github:sassdavid/tfcensus"."platforms.windows-x64"]
-checksum = "sha256:af9718f6ea22ec94a1e7760296f30f478fee87e49ded99a2abb969c0d5d936dd"
-url = "https://github.com/sassdavid/tfcensus/releases/download/v0.10.1/tfcensus_0.10.1_windows_amd64.zip"
-url_api = "https://api.github.com/repos/sassdavid/tfcensus/releases/assets/817059028"
+checksum = "sha256:894c8add2f16f21ea39aacc9aa6e47ddf45c40d852694bfe72e8ce8e308ffadb"
+url = "https://github.com/sassdavid/tfcensus/releases/download/v0.10.2/tfcensus_0.10.2_windows_amd64.zip"
+url_api = "https://api.github.com/repos/sassdavid/tfcensus/releases/assets/880257643"
 provenance = "github-attestations"
 
 [[tools.gitui]]
@@ -1434,6 +1438,7 @@ url = "https://nodejs.org/dist/v26.15.0/node-v26.15.0-win-x64.zip"
 version = "0.33.1"
 backend = "aqua:apple/pkl"
 specifiers = ["latest"]
+unsupported_platforms = ["macos-x64"]
 
 [tools.pkl."platforms.linux-arm64"]
 checksum = "sha256:4a752096dab13d7432e1f0a4f1219833df95e1e36ce0b8d424b0edb2cd5436f9"

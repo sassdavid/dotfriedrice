@@ -62,5 +62,12 @@
   },
   "autoCompactWindow": 1000000,
   "tui": "fullscreen",
-  "theme": "auto"
+  "theme": "auto",
+  "pluginConfigs": {
+    "cc-plugin-agents-md@builtin": {
+      "options": {
+        "instructionFiles": "claude-md-and-agents-md"
+      }
+    }
+  }
 }

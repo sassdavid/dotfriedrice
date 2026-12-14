@@ -39,7 +39,13 @@ MONGODB_ATLAS_CLIENT_SECRET = { provider = "dotfriedrice", value = "MongoDB-Atla
 BITBUCKET_USER = { provider = "dotfriedrice", value = "Bitbucket/username", env = "exec", description = "Bitbucket user" }
 BITBUCKET_API_TOKEN = { provider = "dotfriedrice", value = "Bitbucket/credential", env = "exec", description = "Bitbucket API token" }
 
+BUILD_USERNAME = { provider = "dotfriedrice", value = "Build/username", env = "exec", description = "Build username" }
+BUILD_PASSWORD = { provider = "dotfriedrice", value = "Build/password", env = "exec", description = "Build password" }
+
 JENKINS_USERNAME = { provider = "dotfriedrice", value = "Jenkins/username", env = "exec", description = "Jenkins username" }
 JENKINS_PASSWORD = { provider = "dotfriedrice", value = "Jenkins/password", env = "exec", description = "Jenkins password" }
+
+DNSREG_USERNAME = { provider = "dotfriedrice", value = "DnsReg/username", env = "exec", description = "DNS registration username" }
+DNSREG_PASSWORD = { provider = "dotfriedrice", value = "DnsReg/password", env = "exec", description = "DNS registration password" }
 
 AOC_SESSION = { provider = "dotfriedrice", value = "Advent-of-Code/credential", env = "exec", description = "Advent of Code session cookie" }
