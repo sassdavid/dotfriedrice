@@ -1,7 +1,7 @@
 # Claude Code changelog review
 
-Last reviewed: **2.1.336**, reviewed 2026-12-04.
-Next review starts at the first `## ` heading above `## 2.1.336`.
+Last reviewed: **2.1.347**, reviewed 2026-12-14.
+Next review starts at the first `## ` heading above `## 2.1.347`.
 
 Sources:
 
@@ -10,8 +10,11 @@ Sources:
 - https://code.claude.com/docs/en/statusline.md, for the status line input fields
 - https://code.claude.com/docs/en/amazon-bedrock.md and model-config.md, for pins, 1M and
   `modelOverrides`; network-config.md for the stream watchdogs
-- the installed binary: `strings -n 3 "$(readlink -f "$(which claude)")"`, for the
-  settings key order in `claude_switch` and anything the docs leave out
+- the installed binary, for anything the docs leave out. Since 2.1.339 it is compiled
+  ahead of time: `strings(1)` fails on it ("malformed object") and its string table no
+  longer keeps the settings schema in order. Search it with a byte-level regex instead,
+  and read the settings key order from Claude Code's own rewrite (the recipe is in the
+  `claude_switch` comment above `settings_key_order`)
 - for the `subagent-rows` mod: https://code.claude.com/docs/en/plugins/mods/reference.md
   (render sites), plugins/create.md (skills-directory plugins) and the `AgentRow` props
   in https://github.com/anthropics/claude-code/blob/main/mods/types/claude-code.d.ts
@@ -20,6 +23,72 @@ Sources:
 
 `claude_switch` does no migration. When a key is retired, edit the settings files by
 hand; the script only writes the keys it owns.
+
+## 2.1.337 to 2.1.347
+
+The changelog has no 2.1.338 or 2.1.342 to 2.1.344 entries. No setting is retired or
+required, and no new model is added.
+
+Applied:
+
+- The personal-only changes of 2026-12-14 now reach every profile, by hand in the three
+  `.local` files and the example: `obsidian@obsidian-skills` in `enabledPlugins`, its
+  `obsidian-skills` marketplace pinned to `ref` 1.2.4, `pluginConfigs` with
+  `cc-plugin-agents-md@builtin` set to `claude-md-and-agents-md`, and the two vault
+  `Read` allow rules. `CLAUDE.md` and the `vault-runbook` skill are links under
+  `~/.claude`, so they already applied to every profile. The plugin itself is installed
+  once in the shared `~/.claude/plugins`.
+  - Not in the `claude_switch` baseline, by choice: a `/plugin` or `/config` change made
+    in one profile survives later switches, as for the other plugins.
+- Fable 5.2 effort `high` in every profile and in the baseline. Personal already had it;
+  Fable 5.2, like Opus 5.5 and Sonnet 5.5, defaults to `medium` (model-config.md).
+- `settings_key_order` gains `modelPicker` (after `modelOverrides`) and `pluginConfigs`
+  (after `advisorModel`). Personal was reordered to match; its values are unchanged.
+  - How it was read: the `strings` recipe no longer works on the AOT binary. Instead, a
+    scratch `CLAUDE_CONFIG_DIR` got a settings file holding all 39 keys in reverse
+    order, and `claude plugin disable subagent-rows@skills-dir --scope user` made 2.1.347
+    rewrite it. All 39 keys came back, in exactly the listed order. The comment in
+    `claude_switch` now gives this recipe.
+- Checked with a scratch `HOME` and `DOTFRIEDRICE_PATH`: every mode leaves the edited
+  `.local` files byte-identical; a copy with its keys and `env` reversed comes back
+  byte-identical; a fresh bootstrap of `bedrock` and `platform` from an example without
+  the Fable pin reproduces them. shellcheck and shfmt pass.
+- `subagent-rows`: `claude plugin validate` and the 15 `claude plugin test` tests pass on
+  2.1.347. Since 2.1.347 its load line no longer shows in the transcript.
+
+Checked and left as they are:
+
+- Status line: statusline.md lists no new input field. 2.1.347 stops reporting a cache
+  miss after an advisor call, which the script's miss segment simply benefits from.
+- First-response wait on Bedrock now ends at 5 minutes "unless raised with
+  `CLAUDE_STREAM_IDLE_TIMEOUT_MS`" (2.1.347). With `CLAUDE_ENABLE_BYTE_WATCHDOG_BEDROCK=1`
+  the first-byte deadline follows that variable (network-config.md), so here it is
+  10 minutes. Platform on AWS runs the deadline natively with the same variable.
+- Safeguard model switching (2.1.345): Fable 5.2 drops to Fable 5.1 and Opus 5.5 to
+  Opus 5. Both bedrock modes have `modelOverrides` rows for those IDs, and platform uses
+  plain IDs.
+- `/model` on Bedrock now also lists versions older than a pin (2.1.345) and has Haiku
+  5.5 (2.1.339). `modelPicker` (a user setting since 2.1.242) could curate it; not set.
+- One more beta header on Bedrock requests (2.1.347). No profile sets a proxy or base
+  URL, so `CLAUDE_CODE_DISABLE_EXPERIMENTAL_BETAS` stays unset. Set it only if a
+  network proxy starts refusing requests.
+- Numeric env values now honour `k` (2.1.339) and ignore durations like `60s`. Every
+  value here is a plain integer.
+- `/btw` follows `promptCacheTtl` (2.1.339), which the cloud profiles set to `1h`.
+- claude.ai plugins and skills now sync with `DO_NOT_TRACK` set (2.1.341). On personal
+  that brings in the `anthropic-skills:*` skills from the account.
+- Breaking changes that touch nothing here: `CLAUDE_CONFIG_DIR` stops loading
+  `~/.claude` instructions (2.1.347; no profile uses it, the symlink does the
+  switching); `Bash(rm *)`-style allow rules no longer cover `xargs` (no Bash allow
+  rules); TLS refusing non-CA roots (no profile sets `NODE_EXTRA_CA_CERTS`).
+- New opt-in knobs stay unset: `CLAUDE_CODE_DISABLE_MCP_TASKS` (2.1.347, not yet in
+  env-vars.md), `CLAUDE_CODE_DISABLE_ACCOUNT_DIALOG` (2.1.339),
+  `CLAUDE_CODE_DISABLE_UNCHECKED_ACTIONS_ERROR` (2.1.337), `OTEL_LOG_SYSTEM_PROMPTS`
+  (2.1.346), `sandbox.allowNewRepositories` (2.1.346; no profile uses the sandbox),
+  `customHeadersHelper` (2.1.341, gateways only).
+- Not relevant here: self-hosted runner, Claude apps gateway, Enterprise Admin Console
+  and managed-only keys (`inferenceIdpOidc`, `disableDirectMcpSkills`,
+  `lockedEffortLevel`, `webFetchAllowRulesSkipAsk`), VS Code, web and Windows items.
 
 ## 2.1.328 to 2.1.336
 

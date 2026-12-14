@@ -11,6 +11,12 @@
     "FORCE_AUTOUPDATE_PLUGINS": "1"
   },
   "attribution": false,
+  "permissions": {
+    "allow": [
+      "Read(~/Documents/Obsidian/vault/Runbooks/**)",
+      "Read(~/Documents/Obsidian/vault/Daily/**)"
+    ]
+  },
   "enabledMcpjsonServers": [
     "terraform",
     "terragrunt-docs"
@@ -34,13 +40,21 @@
     "document-skills@anthropic-agent-skills": true,
     "frontend-design@claude-plugins-official": true,
     "aws-core@claude-plugins-official": true,
-    "aws-data-analytics@claude-plugins-official": true
+    "aws-data-analytics@claude-plugins-official": true,
+    "obsidian@obsidian-skills": true
   },
   "extraKnownMarketplaces": {
     "anthropic-agent-skills": {
       "source": {
         "source": "github",
         "repo": "anthropics/skills"
+      }
+    },
+    "obsidian-skills": {
+      "source": {
+        "source": "github",
+        "repo": "obsidianmd/obsidian-skills",
+        "ref": "1.2.4"
       }
     }
   },
@@ -52,9 +66,19 @@
     },
     "claude-sonnet-5-5": {
       "effortLevel": "high"
+    },
+    "claude-fable-5-2": {
+      "effortLevel": "high"
     }
   },
   "autoCompactWindow": 1000000,
+  "pluginConfigs": {
+    "cc-plugin-agents-md@builtin": {
+      "options": {
+        "instructionFiles": "claude-md-and-agents-md"
+      }
+    }
+  },
   "tui": "fullscreen",
   "theme": "auto"
 }

@@ -15,6 +15,12 @@
     "pr": "",
     "sessionUrl": false
   },
+  "permissions": {
+    "allow": [
+      "Read(~/Documents/Obsidian/vault/Runbooks/**)",
+      "Read(~/Documents/Obsidian/vault/Daily/**)"
+    ]
+  },
   "enabledMcpjsonServers": [
     "terraform",
     "terragrunt-docs"
@@ -77,11 +83,5 @@
     }
   },
   "tui": "fullscreen",
-  "theme": "auto",
-  "permissions": {
-    "allow": [
-      "Read(~/Documents/Obsidian/vault/Runbooks/**)",
-      "Read(~/Documents/Obsidian/vault/Daily/**)"
-    ]
-  }
+  "theme": "auto"
 }

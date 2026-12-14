@@ -44,24 +44,29 @@ models_table="${dotfriedrice_claude}/models.json"
 
 # Claude Code rewrites settings in its own schema key order, so generated files
 # follow it to stay byte-stable across an in-app /model or /config change. A subset
-# of the top-level keys of the settings zod object in the Claude Code binary
-# (2.1.280, unchanged through 2.1.336), in that object's order; the schemastore schema
-# orders them differently. To refresh, find `bashOutputMaxChars:` in strings(1)
-# output and walk its enclosing object. 2.1.280 moved bashOutputMaxChars up
-# between disableAllHooks and statusLine, and placed modelSettings after effortLevel.
-# subagentStatusLine is left out: the subagent-rows mod replaced it (2.1.336).
+# of the top-level keys of the settings schema, in Claude Code's write order
+# (2.1.280, unchanged through 2.1.347); the schemastore schema orders them
+# differently. 2.1.280 moved bashOutputMaxChars up between disableAllHooks and
+# statusLine, and placed modelSettings after effortLevel. subagentStatusLine is left
+# out: the subagent-rows mod replaced it (2.1.336).
+#
+# To refresh: since 2.1.339 the binary is compiled ahead of time and strings(1) no
+# longer shows the schema object in order. Let Claude Code write the order instead:
+# put every key below, reversed, into $CLAUDE_CONFIG_DIR/settings.json under a
+# scratch CLAUDE_CONFIG_DIR with a skills-directory plugin in its skills/, run
+# `claude plugin disable <name>@skills-dir --scope user`, and read the keys back.
 # shellcheck disable=SC2016  # "$schema" is a JSON key, not a shell expansion
 settings_key_order='[
   "$schema", "apiKeyHelper", "proxyAuthHelper", "awsCredentialExport",
   "awsAuthRefresh", "gcpAuthRefresh", "processWrapper", "cleanupPeriodDays", "env",
   "attribution", "includeCoAuthoredBy", "includeGitInstructions", "permissions",
-  "model", "fallbackModel", "availableModels", "modelOverrides",
+  "model", "fallbackModel", "availableModels", "modelOverrides", "modelPicker",
   "enabledMcpjsonServers", "deniedMcpServers", "hooks", "disableAllHooks",
   "bashOutputMaxChars", "statusLine", "enabledPlugins",
   "extraKnownMarketplaces", "skipWebFetchPreflight", "sandbox",
   "feedbackSurveyRate", "promptCacheTtl", "subagentPromptCacheTtl",
   "alwaysThinkingEnabled", "effortLevel", "modelSettings", "autoCompactWindow",
-  "advisorModel", "tui", "theme"
+  "advisorModel", "pluginConfigs", "tui", "theme"
 ]'
 
 # Re-asserted on every switch so it cannot be silently lost. DO_NOT_TRACK alone
@@ -85,10 +90,11 @@ settings_baseline_jq='
     # 2x the default (30000), clamped to 4000-128000. This sizes the inline
     # ceiling, which BASH_MAX_OUTPUT_LENGTH never did.
     | .bashOutputMaxChars = 60000
-    # Opus 5.5 and Sonnet 5.5 launched at medium; a pre-per-model /effort no
-    # longer carries over.
+    # Opus 5.5, Sonnet 5.5 and Fable 5.2 default to medium; a pre-per-model /effort
+    # no longer carries over.
     | .modelSettings["claude-opus-5-5"].effortLevel = "high"
     | .modelSettings["claude-sonnet-5-5"].effortLevel = "high"
+    | .modelSettings["claude-fable-5-2"].effortLevel = "high"
     # Since 2.1.334 the default on 1M models is auto, about 400K. Sessions here
     # run past 500K, so every profile compacts near the full window. Top-level,
     # so model versions released later get it too; Claude Code caps it at the
