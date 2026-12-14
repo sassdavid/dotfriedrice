@@ -80,8 +80,8 @@
   "theme": "auto",
   "permissions": {
     "allow": [
-      "Read(~/Documents/Obsidian/work-vault/Runbooks/**)",
-      "Read(~/Documents/Obsidian/work-vault/Daily/**)"
+      "Read(~/Documents/Obsidian/vault/Runbooks/**)",
+      "Read(~/Documents/Obsidian/vault/Daily/**)"
     ]
   }
 }

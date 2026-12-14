@@ -1,17 +1,17 @@
 ---
 name: vault-runbook
-description: Write or update a runbook note in the Obsidian work vault for a procedure that a human runs by hand (cloud CLI changes, state moves, imports, one-off migrations, release rollouts). Use whenever commands are handed to the user to run themselves, and whenever a runbook, the daily note or another note in that vault is created, appended to, split or moved.
+description: Write or update a runbook note in the user's Obsidian vault for a procedure that a human runs by hand (cloud CLI changes, state moves, imports, one-off migrations, release rollouts). Use whenever commands are handed to the user to run themselves, and whenever a runbook, the daily note or another note in that vault is created, appended to, split or moved.
 when_to_use: The user asks for a runbook, step-by-step commands, a rollout or migration plan they will execute, or asks to log something in today's daily note.
 ---
 
 # Vault runbooks
 
-The vault is `~/Documents/Obsidian/work-vault`, a local git repository with no remote. It holds three
-kinds of note and nothing else:
+The vault is `~/Documents/Obsidian/vault`, a local git repository with no remote. It holds both
+work and personal material, in three kinds of note and nothing else:
 
 | Folder | Holds | Written by |
 |---|---|---|
-| `Runbooks/<customer or programme>/` | Commands for an operation a human runs, with expected output and rollback | Claude on request, edited by the user |
+| `Runbooks/<area>/` | Commands for an operation a human runs, with expected output and rollback. The area is a customer, a programme or a personal topic such as `workstation` | Claude on request, edited by the user |
 | `Daily/` | The day's log, `YYYY-MM-DD.md` | The user, or Claude appending a line when asked (`obsidian daily:append content=...`) |
 | `Notes/` | The user's personal notes | The user. Do not open them unless asked |
 
@@ -88,5 +88,5 @@ after it, and the index keeps every section heading with a link under it.
 
 ## At the end of the session
 
-If the session wrote to the vault, offer a commit there (`git -C ~/Documents/Obsidian/work-vault`),
+If the session wrote to the vault, offer a commit there (`git -C ~/Documents/Obsidian/vault`),
 with the list of changed notes, and commit only once the user agrees.
