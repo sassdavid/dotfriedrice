@@ -1870,7 +1870,7 @@ provenance = "github-attestations"
 version = "1.38.0"
 backend = "pypi:yamllint"
 specifiers = ["latest"]
-uv = { path = ".mise/locks/yamllint/1.38.0", digest = "sha256:4970331cf79f9769d7f312f381b646966fe1871571346525c742c785046483da" }
+uv = { path = ".mise/locks/yamllint/1.38.0", digest = "sha256:5da2b48409f345445631a91711c352f9174b7e4297601244414e9f10b4765541" }
 
 [[tools.zoxide]]
 version = "0.11.0"
