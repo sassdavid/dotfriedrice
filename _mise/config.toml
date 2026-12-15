@@ -25,6 +25,24 @@ run_auto_install = false
 [settings.self_update]
 minimum_release_age = "0s"
 
+# With experimental on, mise completes registry tools that declare a completion
+# command with a stub that asks mise for the script on every <Tab> (~18ms, ~40ms
+# for uv), and the stub replaces the one _dfr_comp caches in .zshrc, which zsh
+# loads once per shell. Each command _dfr_comp caches is turned off here, the
+# Debian-only ones in conf.d/debian.toml. After a mise upgrade, list what it
+# registers: mise hook-env -s zsh --force | grep '^#compdef'
+[completions]
+argocd = false
+cosign = false
+gh = false
+golangci-lint = false
+helm = false
+k9s = false
+kubectl = false
+ruff = false
+uv = false
+uvx = false
+
 [tools]
 "github:sassdavid/relgap" = "latest"
 "github:sassdavid/tfcensus" = "latest"

@@ -189,8 +189,14 @@ if [ -f "${XDG_CONFIG_HOME}/zsh/.aliases.local" ]; then . "${XDG_CONFIG_HOME}/zs
 
 # Tool completions.
 #
-# Tools installed with mise's packslip backend (aube, fnox, hk, usage) get
-# their completions from `mise activate`, nothing to do here for them.
+# mise registers a completion stub for the tools of its packslip backend (aube,
+# fnox, hk, usage) and, with experimental on, for registry tools that declare a
+# completion command. A stub replaces the script cached here and asks mise for
+# the script on every <Tab>, so each tool below that mise would complete is
+# turned off in mise with `<command> = false` under [completions] in
+# _mise/config.toml (Debian-only tools in _mise/conf.d/debian.toml). The
+# packslip tools stay with mise. After a mise upgrade, list what it registers:
+#   mise hook-env -s zsh --force | grep '^#compdef'
 #
 # The rest print a completion script. Sourcing each one on every start cost
 # ~430ms for 13 tools, so _dfr_comp caches the scripts in ZSH_COMPLETIONS_CACHE
@@ -279,9 +285,11 @@ if [[ -t 0 ]]; then
   _dfr_comp tfcensus completion zsh
   _dfr_comp uv generate-shell-completion zsh
   _dfr_comp uvx --generate-shell-completion zsh
+  # Not --gap: zsh's own _sccs claims delta (the SCCS command), so where the
+  # package ships no _delta (mise on Debian) the gap is never seen as empty.
+  _dfr_comp delta --generate-completion zsh
 
   _dfr_comp --gap bat --completion zsh
-  _dfr_comp --gap delta --generate-completion zsh
   _dfr_comp --gap fd --gen-completions zsh
   _dfr_comp --gap rg --generate complete-zsh
   _dfr_comp --gap yq shell-completion zsh

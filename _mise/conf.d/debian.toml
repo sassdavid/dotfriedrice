@@ -13,3 +13,11 @@ shellcheck = "latest"
 shfmt = "latest"
 tmux = "latest"
 yq = "latest"
+
+# _dfr_comp in .zshrc caches these (--gap), see [completions] in config.toml.
+[completions]
+bat = false
+delta = false
+fd = false
+rg = false
+yq = false
