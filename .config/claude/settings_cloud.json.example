@@ -14,7 +14,8 @@
   "permissions": {
     "allow": [
       "Read(~/Documents/Obsidian/vault/Runbooks/**)",
-      "Read(~/Documents/Obsidian/vault/Daily/**)"
+      "Read(~/Documents/Obsidian/vault/Daily/**)",
+      "Read(~/Documents/Obsidian/vault/Docs/**)"
     ]
   },
   "enabledMcpjsonServers": [

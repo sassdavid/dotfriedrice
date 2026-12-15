@@ -35,9 +35,12 @@ Applied:
   `.local` files and the example: `obsidian@obsidian-skills` in `enabledPlugins`, its
   `obsidian-skills` marketplace pinned to `ref` 1.2.4, `pluginConfigs` with
   `cc-plugin-agents-md@builtin` set to `claude-md-and-agents-md`, and the two vault
-  `Read` allow rules. `CLAUDE.md` and the `vault-runbook` skill are links under
+  `Read` allow rules. `CLAUDE.md` and the vault skill are links under
   `~/.claude`, so they already applied to every profile. The plugin itself is installed
   once in the shared `~/.claude/plugins`.
+  - Since 2026-12-15 there is a third rule, `Read(~/Documents/Obsidian/vault/Docs/**)`,
+    in all five settings files, and the skill is `vault-notes` (was `vault-runbook`),
+    because it now covers docs as well as runbooks.
   - Not in the `claude_switch` baseline, by choice: a `/plugin` or `/config` change made
     in one profile survives later switches, as for the other plugins.
 - Fable 5.2 effort `high` in every profile and in the baseline. Personal already had it;

@@ -15,6 +15,10 @@
 - **A name says what the thing holds.** Before naming a directory, module, stack or file, check the
   name against everything it contains; a name that describes one part misleads the first reader.
   Raise a misleading existing name rather than building on it.
+- **A new document gets a proposed home before it is written.** Say where it should go and why,
+  then wait for my answer: the repository's `docs/` for a design, a plan or anything a colleague
+  may need, the Obsidian vault (the `vault-notes` skill) for how my own machine and tools are set
+  up. A runbook and the daily note have fixed homes in the vault and need no question.
 - **Prose reads as if a colleague wrote it**, at the length the subject needs: specific, checkable
   claims, named uncertainty, no opener that announces the document and no closer that repeats it.
   No em or en dashes in prose; use a colon, a comma, parentheses or a new sentence.
