@@ -38,6 +38,7 @@ MONGODB_ATLAS_CLIENT_SECRET = { provider = "dotfriedrice", value = "MongoDB-Atla
 
 BITBUCKET_USER = { provider = "dotfriedrice", value = "Bitbucket/username", env = "exec", description = "Bitbucket user" }
 BITBUCKET_API_TOKEN = { provider = "dotfriedrice", value = "Bitbucket/credential", env = "exec", description = "Bitbucket API token" }
+BITBUCKET_ADMIN_API_TOKEN = { provider = "dotfriedrice", value = "Bitbucket/credential_admin", env = "exec", description = "Bitbucket admin API token" }
 
 BUILD_USERNAME = { provider = "dotfriedrice", value = "Build/username", env = "exec", description = "Build username" }
 BUILD_PASSWORD = { provider = "dotfriedrice", value = "Build/password", env = "exec", description = "Build password" }
