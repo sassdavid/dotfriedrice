@@ -79,6 +79,12 @@ if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
     PACKAGES_PACMAN_SKIP=()
   fi
 
+  if [[ "${PACKAGES_PACMAN_PIN+x}" ]]; then
+    [ -z "${PACKAGES_PACMAN_PIN}" ] && PACKAGES_PACMAN_PIN=()
+  else
+    PACKAGES_PACMAN_PIN=()
+  fi
+
   if [[ "${PACKAGES_PACMAN_GUI+x}" ]]; then
     [ -z "${PACKAGES_PACMAN_GUI}" ] && PACKAGES_PACMAN_GUI=()
   else
@@ -1288,7 +1294,7 @@ compare_dotfriedrice_config() {
   real_file="dotfriedrice-config"
 
   if [ "${example_file}" -nt "${real_file}" ]; then
-    DELTA_PAGER="cat" git diff --no-index dotfriedrice-config dotfriedrice-config.example
+    DELTA_PAGER="cat" git diff --no-index dotfriedrice-config dotfriedrice-config.example || true
 
     cat <<EOF
 
@@ -1526,15 +1532,6 @@ install_configs() {
   fi
 
   if [ "${OS_DISTRO_LIKE}" == "arch" ]; then
-    # It's a bit more complicated to extract this into a variable since it has
-    # a condition with a fallback. For now let's keep it hard coded until a
-    # better pattern arrises to handle this in a dynamic way.
-    if [ -f "etc/pacman.d/02-ignore.conf" ]; then
-      config_install_arch+=("sudo ln -fns \"${DOTFRIEDRICE_PATH}/etc/pacman.d/02-ignore.conf\" \"/etc/pacman.d/02-ignore.conf\"")
-    else
-      sudo rm -f "/etc/pacman.d/02-ignore.conf"
-    fi
-
     local pacman_contrib_config="/etc/conf.d/pacman-contrib"
 
     # The default pacman-contrib config will get overwritten on the first run
@@ -1617,6 +1614,25 @@ EOF
   fi
 
   _activate_configs
+}
+
+configure_package_pins() {
+  _info "PIN / HOLD PACKAGES TO THEIR CURRENTLY INSTALLED VERSION"
+
+  if [ "${OS_TYPE}" != "linux" ] || [ "${OS_DISTRO_LIKE}" != "arch" ]; then
+    _skipping "Only runs on Arch Linux"
+    return
+  fi
+
+  local pacman_ignore_file="/etc/pacman.d/02-ignore.conf"
+  local pacman_ignore_line="IgnorePkg = ${PACKAGES_PACMAN_PIN[*]}"
+
+  # The file might not exist initially, so redirect grep's errors to /dev/null.
+  if grep --quiet --word-regexp "${pacman_ignore_line}" "${pacman_ignore_file}" 2>/dev/null; then
+    _skipping "Already contains all values in PACKAGES_PACMAN_PIN"
+  else
+    printf "[options]\n%s\n" "${pacman_ignore_line}" | sudo tee "${pacman_ignore_file}"
+  fi
 }
 
 install_packages() {
@@ -1994,7 +2010,7 @@ configure_groups() {
 
     for group in docker libvirt; do
       if [[ " ${packages[*]} " == *" ${group} "* ]] &&
-        ! id --name --groups "${USER}" | grep --quiet --word-regexp "${group}"; then
+        ! grep --quiet --word-regexp "${group}" < <(id --name --groups "${USER}"); then
         sudo usermod -aG "${group}" "${USER}"
         echo "'${group}' has been associated with '${USER}' user"
       else
@@ -2572,7 +2588,7 @@ install_rust() {
 
   # Nightly for benchmarks (cargo +nightly bench) and clippy with --all-features (the simd feature
   # needs nightly), `rustup update` keeps it up to date afterwards.
-  if ! "${rustup_bin}" toolchain list | grep -q '^nightly-'; then
+  if ! grep -q '^nightly-' < <("${rustup_bin}" toolchain list); then
     "${rustup_bin}" toolchain install nightly --profile minimal --component clippy
   else
     "${rustup_bin}" component add clippy --toolchain nightly
@@ -2960,7 +2976,7 @@ parse_args() {
 
     remote="${target%%/*}"
 
-    git remote | grep --quiet --line-regexp "${remote}" && git fetch --quiet "${remote}"
+    grep --quiet --line-regexp "${remote}" < <(git remote) && git fetch --quiet "${remote}"
     gd "${target}" ${side_by_side:+"${side_by_side}"}
 
     _info "CONDENSED GIT DIFF" ""
@@ -2982,7 +2998,7 @@ parse_args() {
     remote="${target#*..}"
     remote="${remote%%/*}"
 
-    git remote | grep --quiet --line-regexp "${remote}" && git fetch --quiet "${remote}"
+    grep --quiet --line-regexp "${remote}" < <(git remote) && git fetch --quiet "${remote}"
     gl "${target}" ${side_by_side:+"${side_by_side}"}
 
     exit
@@ -3000,7 +3016,7 @@ parse_args() {
 
     remote="${target%%/*}"
 
-    git remote | grep --quiet --line-regexp "${remote}" && git fetch --quiet "${remote}"
+    grep --quiet --line-regexp "${remote}" < <(git remote) && git fetch --quiet "${remote}"
     gl "${target}" ${side_by_side:+"${side_by_side}"}
 
     exit
@@ -3168,6 +3184,7 @@ if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
   ensure_sudo_works
   create_initial_dirs
   install_mise
+  configure_package_pins
   install_packages
   install_programming_languages
   install_configs

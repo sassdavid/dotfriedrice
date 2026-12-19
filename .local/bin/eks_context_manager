@@ -83,7 +83,7 @@ check_aws_sso_token() {
     return 1
   }
 
-  if ! echo "${profile_list}" | grep -F -x -q "${profile}"; then
+  if ! grep -F -x -q "${profile}" <<<"${profile_list}"; then
     log_error "AWS profile '${profile}' does not exist."
     return 1
   fi

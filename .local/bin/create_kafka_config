@@ -49,7 +49,7 @@ if [[ "${mode}" == "kafkactl" || "${mode}" == "both" ]]; then
     printf '       Install it: https://github.com/mikefarah/yq#install\n' >&2
     exit 1
   fi
-  if ! yq --version 2>&1 | grep -qE 'v[4-9]'; then
+  if ! grep -qE 'v[4-9]' < <(yq --version 2>&1); then
     printf 'Error: yq v4+ is required (found: %s)\n' "$(yq --version 2>&1)" >&2
     printf '       Install it: https://github.com/mikefarah/yq#install\n' >&2
     exit 1
