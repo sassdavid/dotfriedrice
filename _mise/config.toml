@@ -88,8 +88,12 @@ yamllint = "latest"
 zoxide = "latest"
 
 [tools."http:kafka"]
-version = "3.9.2"
-url = "https://archive.apache.org/dist/kafka/{{ version }}/kafka_2.13-{{ version }}.tgz"
+version = "latest"
+# closer.lua sends current releases to the dlcdn.apache.org CDN (~1.5s for the
+# tarball) and archived ones to archive.apache.org, which throttles hard, so the
+# locked URL keeps working after a release leaves the CDN. Checksums and the
+# version list stay on the archive: closer.lua sends archived .sha512 files to dlcdn (404).
+url = "https://www.apache.org/dyn/closer.lua/kafka/{{ version }}/kafka_2.13-{{ version }}.tgz?action=download"
 checksum_url = "https://archive.apache.org/dist/kafka/{{ version }}/kafka_2.13-{{ version }}.tgz.sha512"
 checksum_expr = '"sha512:" + lower(replace(replace(replace(split(body, ":")[1], " ", ""), "\n", ""), "\r", ""))'
 version_list_url = "https://archive.apache.org/dist/kafka/"
