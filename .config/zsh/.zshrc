@@ -195,7 +195,8 @@ if [ -f "${XDG_CONFIG_HOME}/zsh/.aliases.local" ]; then . "${XDG_CONFIG_HOME}/zs
 # the script on every <Tab>, so each tool below that mise would complete is
 # turned off in mise with `<command> = false` under [completions] in
 # _mise/config.toml (Debian-only tools in _mise/conf.d/debian.toml). The
-# packslip tools stay with mise. After a mise upgrade, list what it registers:
+# packslip tools stay with mise, except arbitre, which mise doesn't complete.
+# After a mise upgrade, list what it registers:
 #   mise hook-env -s zsh --force | grep '^#compdef'
 #
 # The rest print a completion script. Sourcing each one on every start cost
@@ -264,6 +265,7 @@ _dfr_comp() {
 # Only with a terminal: with --shims, commands resolve to mise's shims and the
 # stamps would flip between both kinds of shells.
 if [[ -t 0 ]]; then
+  _dfr_comp arbitre --completion zsh
   _dfr_comp argocd completion zsh
   _dfr_comp atlas completion zsh
   _dfr_comp betterleaks completion zsh
@@ -283,6 +285,7 @@ if [[ -t 0 ]]; then
   _dfr_comp terraform-docs completion zsh
   _dfr_comp terraform-mcp-server completion zsh
   _dfr_comp tfcensus completion zsh
+  _dfr_comp ty generate-shell-completion zsh
   _dfr_comp uv generate-shell-completion zsh
   _dfr_comp uvx --generate-shell-completion zsh
   # Not --gap: zsh's own _sccs claims delta (the SCCS command), so where the

@@ -40,6 +40,7 @@ helm = false
 k9s = false
 kubectl = false
 ruff = false
+ty = false
 uv = false
 uvx = false
 
@@ -49,6 +50,7 @@ uvx = false
 1password-cli = "latest"
 age = "latest"
 amazon-ecr-credential-helper = "latest"
+arbitre = "latest"
 argocd = "latest"
 aube = "latest"
 awscli = { version = "latest", symlink_bins = "true" }
@@ -82,6 +84,7 @@ terraform = "latest"
 terraform-docs = "latest"
 terragrunt = "latest"
 tflint = "latest"
+ty = "latest"
 usage = { version = "latest", workflow = "publish-cli.yml" }
 uv = "latest"
 yamllint = "latest"
