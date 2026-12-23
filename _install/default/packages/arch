@@ -32,6 +32,7 @@ export DEFAULT_PACKAGES_PACMAN=(
   "openbsd-netcat"
   "openssh"
   "pacman-contrib"
+  "perl-image-exiftool"
   "pwgen"
   "ripgrep"
   "rsync"

@@ -69,6 +69,7 @@ If needed, these get automatically installed for you by DotFriedRice.
 | mise                       | The front-end to your dev env                                                     |
 | openbsd-netcat (`netcat`)  | TCP/IP swiss army knife (OpenBSD variant)                                         |
 | openssh                    | SSH protocol implementation for remote login, command execution and file transfer |
+| perl-image-exiftool (`exiftool`) | Reader and writer of EXIF, IPTC, XMP and other metadata in media files      |
 | pwgen                      | Password generator for creating easily memorable passwords                        |
 | ripgrep (`rg`)             | Search tool combining the usability of ag with the speed of grep                  |
 | shellcheck                 | Shell script analysis tool                                                        |

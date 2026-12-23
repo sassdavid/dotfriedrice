@@ -116,43 +116,43 @@ checksum = "sha256:e66c610d73f9d109906c00556b1f9b4639f79923daf2fbea55b06410fc4e6
 url = "https://amazon-ecr-credential-helper-releases.s3.us-east-2.amazonaws.com/0.13.0/windows-amd64/docker-credential-ecr-login.exe"
 
 [[tools.arbitre]]
-version = "3.0.0"
+version = "3.1.0"
 backend = "packslip:github.com/jdx/arbitre"
 specifiers = ["latest"]
 
 [tools.arbitre."platforms.linux-arm64"]
-checksum = "sha256:3102ab2308012ea3c82e2ed8b7c6209be533cae444a3f49b730e9649ba96bcac"
-url = "https://github.com/jdx/arbitre/releases/download/v3.0.0/arbitre_3.0.0_linux_arm64.tar.gz"
+checksum = "sha256:e0adaa491c40591e6220c27c305124bcf9dde8d0c8dfd9264965a92e7b893156"
+url = "https://github.com/jdx/arbitre/releases/download/v3.1.0/arbitre_3.1.0_linux_arm64.tar.gz"
 signer = "sigstore-oidc:https://github.com/jdx/arbitre/.github/workflows/release-v3.yaml"
 
 [tools.arbitre."platforms.linux-arm64-musl"]
-checksum = "sha256:3102ab2308012ea3c82e2ed8b7c6209be533cae444a3f49b730e9649ba96bcac"
-url = "https://github.com/jdx/arbitre/releases/download/v3.0.0/arbitre_3.0.0_linux_arm64.tar.gz"
+checksum = "sha256:e0adaa491c40591e6220c27c305124bcf9dde8d0c8dfd9264965a92e7b893156"
+url = "https://github.com/jdx/arbitre/releases/download/v3.1.0/arbitre_3.1.0_linux_arm64.tar.gz"
 signer = "sigstore-oidc:https://github.com/jdx/arbitre/.github/workflows/release-v3.yaml"
 
 [tools.arbitre."platforms.linux-x64"]
-checksum = "sha256:044b6c032ca208eb68f1a0d2f811ccf212d9cc1b7579ea1b850db130bf358a6d"
-url = "https://github.com/jdx/arbitre/releases/download/v3.0.0/arbitre_3.0.0_linux_amd64.tar.gz"
+checksum = "sha256:158fc62366da34cf3461e2b606ca64026c62bbc1c85b2e4b97d31a64ed9a13e9"
+url = "https://github.com/jdx/arbitre/releases/download/v3.1.0/arbitre_3.1.0_linux_amd64.tar.gz"
 signer = "sigstore-oidc:https://github.com/jdx/arbitre/.github/workflows/release-v3.yaml"
 
 [tools.arbitre."platforms.linux-x64-musl"]
-checksum = "sha256:044b6c032ca208eb68f1a0d2f811ccf212d9cc1b7579ea1b850db130bf358a6d"
-url = "https://github.com/jdx/arbitre/releases/download/v3.0.0/arbitre_3.0.0_linux_amd64.tar.gz"
+checksum = "sha256:158fc62366da34cf3461e2b606ca64026c62bbc1c85b2e4b97d31a64ed9a13e9"
+url = "https://github.com/jdx/arbitre/releases/download/v3.1.0/arbitre_3.1.0_linux_amd64.tar.gz"
 signer = "sigstore-oidc:https://github.com/jdx/arbitre/.github/workflows/release-v3.yaml"
 
 [tools.arbitre."platforms.macos-arm64"]
-checksum = "sha256:85994f7c5d89817c2c06e95d809def4ef98ca921c59270331ff27552e21608f6"
-url = "https://github.com/jdx/arbitre/releases/download/v3.0.0/arbitre_3.0.0_darwin_arm64.tar.gz"
+checksum = "sha256:930459d98e3006c5d1db3758971975f080d2e49600415a48c856d95f023f52e4"
+url = "https://github.com/jdx/arbitre/releases/download/v3.1.0/arbitre_3.1.0_darwin_arm64.tar.gz"
 signer = "sigstore-oidc:https://github.com/jdx/arbitre/.github/workflows/release-v3.yaml"
 
 [tools.arbitre."platforms.macos-x64"]
-checksum = "sha256:da470b4cea091cf1d85599a2fbb8449c1072d8fa296f5fead57a79618b248bf2"
-url = "https://github.com/jdx/arbitre/releases/download/v3.0.0/arbitre_3.0.0_darwin_amd64.tar.gz"
+checksum = "sha256:577a2c74be1db0b5051e024729a4c13ed2502eeb9cd6c3e703c5f6d57ba8cfcc"
+url = "https://github.com/jdx/arbitre/releases/download/v3.1.0/arbitre_3.1.0_darwin_amd64.tar.gz"
 signer = "sigstore-oidc:https://github.com/jdx/arbitre/.github/workflows/release-v3.yaml"
 
 [tools.arbitre."platforms.windows-x64"]
-checksum = "sha256:a30a5a5d66cdd686d14d1e70d18f64f011454224592f0b8e5c54ea99d66c4380"
-url = "https://github.com/jdx/arbitre/releases/download/v3.0.0/arbitre_3.0.0_windows_amd64.zip"
+checksum = "sha256:90d7462c40342aff12c4205a388a400aa91ebeda896801b99ade879dbbd8f2fa"
+url = "https://github.com/jdx/arbitre/releases/download/v3.1.0/arbitre_3.1.0_windows_amd64.zip"
 signer = "sigstore-oidc:https://github.com/jdx/arbitre/.github/workflows/release-v3.yaml"
 
 [[tools.argocd]]
@@ -238,37 +238,37 @@ signer = "sigstore-oidc:https://github.com/aubepkg/aube/.github/workflows/releas
 repository_ids = { repository = "1214542327" }
 
 [[tools.awscli]]
-version = "2.44.5"
+version = "2.44.7"
 backend = "aqua:aws/aws-cli"
 specifiers = ["latest"]
 
 [tools.awscli."platforms.linux-arm64"]
-checksum = "sha256:6b06897de683ac09777eb96f8b1a5834fbf16a814f9a81dee23ba9960f43702b"
-url = "https://awscli.amazonaws.com/awscli-exe-linux-aarch64-2.44.5.zip"
+checksum = "sha256:82cba68b676b33949cc3e5ba864e3f0f0aaf46609e18a267cbb0ee4dc641b6be"
+url = "https://awscli.amazonaws.com/awscli-exe-linux-aarch64-2.44.7.zip"
 
 [tools.awscli."platforms.linux-arm64-musl"]
-checksum = "sha256:6b06897de683ac09777eb96f8b1a5834fbf16a814f9a81dee23ba9960f43702b"
-url = "https://awscli.amazonaws.com/awscli-exe-linux-aarch64-2.44.5.zip"
+checksum = "sha256:82cba68b676b33949cc3e5ba864e3f0f0aaf46609e18a267cbb0ee4dc641b6be"
+url = "https://awscli.amazonaws.com/awscli-exe-linux-aarch64-2.44.7.zip"
 
 [tools.awscli."platforms.linux-x64"]
-checksum = "sha256:3a82acac31f98f4d89e09ac9d2ced10ec21a1092608d433f5b4949bac2688aa5"
-url = "https://awscli.amazonaws.com/awscli-exe-linux-x86_64-2.44.5.zip"
+checksum = "sha256:814ff4b326b77832924082ce5b23a562795d56972db977a6fe0a64ff683c7129"
+url = "https://awscli.amazonaws.com/awscli-exe-linux-x86_64-2.44.7.zip"
 
 [tools.awscli."platforms.linux-x64-musl"]
-checksum = "sha256:3a82acac31f98f4d89e09ac9d2ced10ec21a1092608d433f5b4949bac2688aa5"
-url = "https://awscli.amazonaws.com/awscli-exe-linux-x86_64-2.44.5.zip"
+checksum = "sha256:814ff4b326b77832924082ce5b23a562795d56972db977a6fe0a64ff683c7129"
+url = "https://awscli.amazonaws.com/awscli-exe-linux-x86_64-2.44.7.zip"
 
 [tools.awscli."platforms.macos-arm64"]
-checksum = "blake3:893c97eb6ec4e376d9d2d09312ff2ae55544f73f273c25fdac65d74bbb19178d"
-url = "https://awscli.amazonaws.com/AWSCLIV2-2.44.5.pkg"
+checksum = "blake3:085948eb8f5fe9d8ee52b0a8db860fe3374e96ee5e72ad25ab60f42671f0b8d6"
+url = "https://awscli.amazonaws.com/AWSCLIV2-2.44.7.pkg"
 
 [tools.awscli."platforms.macos-x64"]
-checksum = "sha256:5cddfc3530bff61d7d1f555de4fd09233d98c808c26a98e989cabc3fcfb674db"
-url = "https://awscli.amazonaws.com/AWSCLIV2-2.44.5.pkg"
+checksum = "sha256:ae11cc569ab44602838b9161251a5893343c19e8963883b25ea1f72e568f710e"
+url = "https://awscli.amazonaws.com/AWSCLIV2-2.44.7.pkg"
 
 [tools.awscli."platforms.windows-x64"]
-checksum = "sha256:3356561d3facb30ae64cfc1a4765c3aae331ad7b8dc778efc1888917a8b6b9bf"
-url = "https://awscli.amazonaws.com/AWSCLIV2-2.44.5.msi"
+checksum = "sha256:3ded51d4331558370a43ba94766c7eddff4b7063c1775a0578318cdff6e8cdca"
+url = "https://awscli.amazonaws.com/AWSCLIV2-2.44.7.msi"
 
 [[tools.betterleaks]]
 version = "2.0.3"
@@ -318,44 +318,44 @@ url_api = "https://api.github.com/repos/betterleaks/betterleaks/releases/assets/
 provenance = "cosign"
 
 [[tools.claude]]
-version = "2.1.353"
+version = "2.1.357"
 backend = "aqua:anthropics/claude-code"
 specifiers = ["latest"]
 
 [tools.claude."platforms.linux-arm64"]
-checksum = "sha256:145ebd475ba55b7b20df326f1f1c1845f2c8b3d83e0ce89cc0513894912236c4"
-url = "https://github.com/anthropics/claude-code/releases/download/v2.1.353/claude-linux-arm64.tar.gz"
-url_api = "https://api.github.com/repos/anthropics/claude-code/releases/assets/902174760"
+checksum = "sha256:99b955a764bd45c11ab882bfb7f367b5075c4b248726dad13615a08e5aebf630"
+url = "https://github.com/anthropics/claude-code/releases/download/v2.1.357/claude-linux-arm64.tar.gz"
+url_api = "https://api.github.com/repos/anthropics/claude-code/releases/assets/925258556"
 
 [tools.claude."platforms.linux-arm64-musl"]
-checksum = "sha256:612c4aee1ded6b8d60752feb825c742ee4cadb0820884a5b03d8d6a8751c1fc4"
-url = "https://github.com/anthropics/claude-code/releases/download/v2.1.353/claude-linux-arm64-musl.tar.gz"
-url_api = "https://api.github.com/repos/anthropics/claude-code/releases/assets/902174270"
+checksum = "sha256:cb9aecb7e3e2e8aebac59c4f23da9ad5d6e51c89df405b8cffa2bdcb5128c3a7"
+url = "https://github.com/anthropics/claude-code/releases/download/v2.1.357/claude-linux-arm64-musl.tar.gz"
+url_api = "https://api.github.com/repos/anthropics/claude-code/releases/assets/925258244"
 
 [tools.claude."platforms.linux-x64"]
-checksum = "sha256:5b9c482edaf2426a923bfe0c1aa54f5742c1bbf7c910cadf230574ae3841cad4"
-url = "https://github.com/anthropics/claude-code/releases/download/v2.1.353/claude-linux-x64.tar.gz"
-url_api = "https://api.github.com/repos/anthropics/claude-code/releases/assets/902175780"
+checksum = "sha256:347e947ec92a9dab9bc8eb950a999985c59fdd600b1abfb410c98ac7947c3cc1"
+url = "https://github.com/anthropics/claude-code/releases/download/v2.1.357/claude-linux-x64.tar.gz"
+url_api = "https://api.github.com/repos/anthropics/claude-code/releases/assets/925259508"
 
 [tools.claude."platforms.linux-x64-musl"]
-checksum = "sha256:5640e5400562a4f9e73958cb600c129bbe20d0766b810d1931323ae3da7c2f29"
-url = "https://github.com/anthropics/claude-code/releases/download/v2.1.353/claude-linux-x64-musl.tar.gz"
-url_api = "https://api.github.com/repos/anthropics/claude-code/releases/assets/902175286"
+checksum = "sha256:65e51d090485ea99c6d08656ce14f629721b72813213f1eb75629ced825f7e98"
+url = "https://github.com/anthropics/claude-code/releases/download/v2.1.357/claude-linux-x64-musl.tar.gz"
+url_api = "https://api.github.com/repos/anthropics/claude-code/releases/assets/925259004"
 
 [tools.claude."platforms.macos-arm64"]
-checksum = "sha256:8e21992f3d3f9c3e7ee3697ded629c5cc794b6eca9065a162a54e78020e0f534"
-url = "https://github.com/anthropics/claude-code/releases/download/v2.1.353/claude-darwin-arm64.tar.gz"
-url_api = "https://api.github.com/repos/anthropics/claude-code/releases/assets/902170763"
+checksum = "sha256:57ada6909b0334688d5d4539716ff90c34cccccd048873b12735a1f090c30348"
+url = "https://github.com/anthropics/claude-code/releases/download/v2.1.357/claude-darwin-arm64.tar.gz"
+url_api = "https://api.github.com/repos/anthropics/claude-code/releases/assets/925257422"
 
 [tools.claude."platforms.macos-x64"]
-checksum = "sha256:88520ce1128a6965c264042c0b1a6baff4145da53f17a13e93895bea816c8510"
-url = "https://github.com/anthropics/claude-code/releases/download/v2.1.353/claude-darwin-x64.tar.gz"
-url_api = "https://api.github.com/repos/anthropics/claude-code/releases/assets/902173769"
+checksum = "sha256:9ca79039b929464ff9d94d83cecb513cd195fc3e9641a447a62664c05dd5fb8d"
+url = "https://github.com/anthropics/claude-code/releases/download/v2.1.357/claude-darwin-x64.tar.gz"
+url_api = "https://api.github.com/repos/anthropics/claude-code/releases/assets/925257768"
 
 [tools.claude."platforms.windows-x64"]
-checksum = "sha256:7337d968510b9e5abfd4fed3c7b13760c309fe4d6a1a66e2502a5cb575904f90"
-url = "https://github.com/anthropics/claude-code/releases/download/v2.1.353/claude-win32-x64.zip"
-url_api = "https://api.github.com/repos/anthropics/claude-code/releases/assets/902176598"
+checksum = "sha256:4e5f5c14efec14d18496165992feac9d7bcf799d9d54ce3ce5032a8f59502e92"
+url = "https://github.com/anthropics/claude-code/releases/download/v2.1.357/claude-win32-x64.zip"
+url_api = "https://api.github.com/repos/anthropics/claude-code/releases/assets/925261433"
 
 [[tools.cosign]]
 version = "3.1.7"
@@ -850,37 +850,37 @@ url_api = "https://api.github.com/repos/golangci/golangci-lint/releases/assets/8
 provenance = "github-attestations"
 
 [[tools.groovy]]
-version = "6.0.1"
+version = "6.0.2"
 backend = "vfox:jdx/vfox-groovy"
 specifiers = ["latest"]
 
 [tools.groovy."platforms.linux-arm64"]
-checksum = "sha256:aa04f3eded7761171c2d4260d352bd72ce742b2b6aa3284e5d531e5355ede881"
-url = "https://archive.apache.org/dist/groovy/6.0.1/distribution/apache-groovy-binary-6.0.1.zip"
+checksum = "sha256:b8556abcdd2b9b397b0ae66ca60a9d6ef4ff8002b62dce4d6083964f29005ad2"
+url = "https://archive.apache.org/dist/groovy/6.0.2/distribution/apache-groovy-binary-6.0.2.zip"
 
 [tools.groovy."platforms.linux-arm64-musl"]
-checksum = "sha256:aa04f3eded7761171c2d4260d352bd72ce742b2b6aa3284e5d531e5355ede881"
-url = "https://archive.apache.org/dist/groovy/6.0.1/distribution/apache-groovy-binary-6.0.1.zip"
+checksum = "sha256:b8556abcdd2b9b397b0ae66ca60a9d6ef4ff8002b62dce4d6083964f29005ad2"
+url = "https://archive.apache.org/dist/groovy/6.0.2/distribution/apache-groovy-binary-6.0.2.zip"
 
 [tools.groovy."platforms.linux-x64"]
-checksum = "sha256:aa04f3eded7761171c2d4260d352bd72ce742b2b6aa3284e5d531e5355ede881"
-url = "https://archive.apache.org/dist/groovy/6.0.1/distribution/apache-groovy-binary-6.0.1.zip"
+checksum = "sha256:b8556abcdd2b9b397b0ae66ca60a9d6ef4ff8002b62dce4d6083964f29005ad2"
+url = "https://archive.apache.org/dist/groovy/6.0.2/distribution/apache-groovy-binary-6.0.2.zip"
 
 [tools.groovy."platforms.linux-x64-musl"]
-checksum = "sha256:aa04f3eded7761171c2d4260d352bd72ce742b2b6aa3284e5d531e5355ede881"
-url = "https://archive.apache.org/dist/groovy/6.0.1/distribution/apache-groovy-binary-6.0.1.zip"
+checksum = "sha256:b8556abcdd2b9b397b0ae66ca60a9d6ef4ff8002b62dce4d6083964f29005ad2"
+url = "https://archive.apache.org/dist/groovy/6.0.2/distribution/apache-groovy-binary-6.0.2.zip"
 
 [tools.groovy."platforms.macos-arm64"]
-checksum = "sha256:aa04f3eded7761171c2d4260d352bd72ce742b2b6aa3284e5d531e5355ede881"
-url = "https://archive.apache.org/dist/groovy/6.0.1/distribution/apache-groovy-binary-6.0.1.zip"
+checksum = "sha256:b8556abcdd2b9b397b0ae66ca60a9d6ef4ff8002b62dce4d6083964f29005ad2"
+url = "https://archive.apache.org/dist/groovy/6.0.2/distribution/apache-groovy-binary-6.0.2.zip"
 
 [tools.groovy."platforms.macos-x64"]
-checksum = "sha256:aa04f3eded7761171c2d4260d352bd72ce742b2b6aa3284e5d531e5355ede881"
-url = "https://archive.apache.org/dist/groovy/6.0.1/distribution/apache-groovy-binary-6.0.1.zip"
+checksum = "sha256:b8556abcdd2b9b397b0ae66ca60a9d6ef4ff8002b62dce4d6083964f29005ad2"
+url = "https://archive.apache.org/dist/groovy/6.0.2/distribution/apache-groovy-binary-6.0.2.zip"
 
 [tools.groovy."platforms.windows-x64"]
-checksum = "sha256:aa04f3eded7761171c2d4260d352bd72ce742b2b6aa3284e5d531e5355ede881"
-url = "https://archive.apache.org/dist/groovy/6.0.1/distribution/apache-groovy-binary-6.0.1.zip"
+checksum = "sha256:b8556abcdd2b9b397b0ae66ca60a9d6ef4ff8002b62dce4d6083964f29005ad2"
+url = "https://archive.apache.org/dist/groovy/6.0.2/distribution/apache-groovy-binary-6.0.2.zip"
 
 [[tools.helm]]
 version = "4.3.3"

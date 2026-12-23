@@ -10,6 +10,7 @@ export DEFAULT_PACKAGES_BREW=(
   "curl"
   "diffutils"
   "dust"
+  "exiftool"
   "eza"
   "fastfetch"
   "fd"

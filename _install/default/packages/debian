@@ -16,6 +16,7 @@ export DEFAULT_PACKAGES_APT=(
   "inotify-tools"
   "iproute2"
   "keepassxc"
+  "libimage-exiftool-perl"
   "netcat-openbsd"
   "openssh-server"
   "pwgen"
