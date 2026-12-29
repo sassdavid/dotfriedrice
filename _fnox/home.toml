@@ -17,7 +17,6 @@
 # env = "exec" keeps a secret out of the interactive shell and everything it
 # starts, editors and AI agents included. Ask for it when you need it:
 #   fnox exec --only 'MONGODB_ATLAS_*' -- atlas ...
-# Set env = true to load a secret into every shell.
 #
 # Keep settings per secret: top-level `env` or `if_missing` would apply to every
 # project config under $HOME too.
@@ -28,7 +27,7 @@ account = "my.1password.com"
 vault = "dotfriedrice"
 
 [secrets]
-GITHUB_TOKEN = { provider = "dotfriedrice", value = "GitHub/credential", env = true, description = "GitHub personal access token" }
+GITHUB_TOKEN = { provider = "dotfriedrice", value = "GitHub/credential", env = "exec", description = "GitHub personal access token" }
 
 NEXUS_USERNAME = { provider = "dotfriedrice", value = "Nexus/username", env = "exec", description = "Nexus username" }
 NEXUS_PASSWORD = { provider = "dotfriedrice", value = "Nexus/password", env = "exec", description = "Nexus password" }

@@ -258,21 +258,25 @@ confirm() {
   return 0
 }
 
-# One listing call, retried on transient errors. The CLI hides MaxKeys/KeyMarker for this
-# operation and strips IsTruncated, so pagination is driven by the synthetic NextToken.
+# One listing call, retried on transient errors. Pages with S3's own markers, which the CLI accepts
+# but leaves out of its help: --max-items only counts Versions, so a bucket full of delete markers
+# comes back as one page, and delete-objects takes at most 1000 keys. NextToken holds both markers.
 list_page() {
   local prefix="$1" token="$2" delimit="$3" err_file="$4"
-  local -a args=("${aws_bucket[@]}" --max-items "${batch_size}" --page-size "${batch_size}")
+  local -a args=("${aws_bucket[@]}" --no-paginate --max-keys "${batch_size}")
   [[ -n ${prefix} ]] && args+=(--prefix "${prefix}")
   [[ ${delimit} == true ]] && args+=(--delimiter /)
-  [[ -n ${token} ]] && args+=(--starting-token "${token}")
+  if [[ -n ${token} ]]; then
+    args+=("--key-marker=$(jq -r '.[0]' <<<"${token}")")
+    [[ ${token} == *',""]' ]] || args+=("--version-id-marker=$(jq -r '.[1]' <<<"${token}")")
+  fi
 
   local attempt=0 out
   while :; do
     honor_brake
     if out=$(aws s3api list-object-versions "${args[@]}" 2>"${err_file}"); then
       ((attempt > 0)) && relax_brake
-      printf '%s' "${out}"
+      jq -c 'if .IsTruncated then .NextToken = ([.NextKeyMarker, .NextVersionIdMarker // ""] | tojson) else . end' <<<"${out}"
       return 0
     fi
     if ((attempt < max_retries)) && is_retryable_stderr "${err_file}"; then
@@ -479,7 +483,8 @@ discover_shards() {
   done
   ((shard_idx > 0)) || emit_shard R "${root_prefix}"
 
-  ((shard_idx < concurrency)) && split_flat_shards
+  # Not in a dry run: keys outside the sampled alphabet are left to the sweep, which it skips.
+  ((shard_idx < concurrency)) && [[ ${dry_run} != true ]] && split_flat_shards
   log_info "Discovered ${shard_idx} shard(s) at depth <= ${depth}."
   return 0
 }
@@ -565,7 +570,12 @@ abort_multipart_uploads() {
     [[ -n ${token} ]] && args+=(--starting-token "${token}")
 
     local json n
-    json=$(aws s3api list-multipart-uploads "${args[@]}" 2>/dev/null) || return 0
+    if ! json=$(aws s3api list-multipart-uploads "${args[@]}" 2>"${tmp_dir}/mpu.err"); then
+      printf 'list-multipart-uploads failed: %s\n' \
+        "$(tr -d '\n' <"${tmp_dir}/mpu.err" | tail -c 400)" >"${fail_dir}/mpu-list"
+      log_warn "Could not list multipart uploads."
+      return 0
+    fi
     [[ ${json} =~ [^[:space:]] ]] || return 0
     n=$(jq '(.Uploads // []) | length' <<<"${json}")
 
@@ -677,6 +687,7 @@ sweep_until_empty() {
     abort_multipart_uploads
   done
   log_warn "Hit --max-sweeps ${max_sweeps}; objects may still be arriving."
+  printf 'stopped after %s sweep(s) without an empty listing\n' "${max_sweeps}" >"${fail_dir}/max-sweeps"
   return 0
 }
 

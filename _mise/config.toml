@@ -16,6 +16,12 @@ minimum_release_age = "0s"
 'regex:^https://archive\.apache\.org/dist/groovy/?$' = "https://repo.maven.apache.org/maven2/org/apache/groovy/groovy-binary/"
 'regex:^https://archive\.apache\.org/dist/groovy/([^/]+)/distribution/apache-groovy-binary-([^/]+)\.zip$' = "https://repo.maven.apache.org/maven2/org/apache/groovy/groovy-binary/$1/groovy-binary-$2.zip"
 
+[settings.github]
+credential_command = "~/.local/share/mise/installs/fnox/latest/fnox get GITHUB_TOKEN"
+
+[settings.go]
+set_gobin = false
+
 [settings.python]
 compile = false
 

@@ -4,6 +4,8 @@
 # Examples:
 #   gbd
 #   gbd --dry-run
+#   gbd develop            # also keep develop
+#   gbd develop --dry-run
 
 set -o errexit
 set -o pipefail
@@ -19,6 +21,15 @@ dry_run="${2:-}"
 if [ "${skip_branches}" = "--dry-run" ]; then
   skip_branches="${default_branch_whitelist}"
   dry_run="--dry-run"
+fi
+
+# A typo such as "dry-run" must not turn into a real run.
+if [ "${skip_branches}" != "${default_branch_whitelist}" ]; then
+  if ! grep -qwE -- "${skip_branches}" < <(git branch); then
+    echo "Error: no local branch matches '${skip_branches}'" >&2
+    exit 1
+  fi
+  skip_branches="${default_branch_whitelist}|${skip_branches}"
 fi
 
 git branch | grep -wEv "${skip_branches}" |

@@ -487,6 +487,17 @@ _update_platform_credentials() {
   printf 'Settings updated in %s\n' "${file}"
 }
 
+# Points settings.json at a profile, keeping a regular file that is in the way.
+_activate() {
+  if [[ -e "${target}" && ! -L "${target}" ]]; then
+    local backup
+    backup="${target}.$(date +%Y%m%d%H%M%S).bak"
+    mv "${target}" "${backup}"
+    printf 'Existing settings.json was a regular file, moved to %s\n' "${backup}"
+  fi
+  ln -fns "${1}" "${target}"
+}
+
 if [[ -n "${use_wsl}" || -n "${use_no_long_context}" ]] &&
   [[ "${mode}" != "bedrock" && "${mode}" != "bedrock-app" && "${mode}" != "platform" ]]; then
   printf 'Error: --wsl and --no-long-context are only supported for bedrock, bedrock-app and platform modes\n' >&2
@@ -536,7 +547,7 @@ personal)
     printf 'Error: %s not found\n' "${personal}" >&2
     exit 1
   }
-  ln -fns "${personal}" "${target}"
+  _activate "${personal}"
   printf 'Switched to personal config\n'
   ;;
 bedrock)
@@ -545,7 +556,7 @@ bedrock)
   # routes nothing, since Mantle needs Mantle-format IDs (anthropic.claude-sonnet-5-5).
   _update_bedrock_credentials "${bedrock}" "${aws_profile}" "${aws_region}" \
     "${use_wsl:-false}" "${long_context}" "bedrock" "{}" "${use_mantle}"
-  ln -fns "${bedrock}" "${target}"
+  _activate "${bedrock}"
   printf 'Switched to bedrock config (system-defined inference profiles)\n'
   ;;
 bedrock-app)
@@ -555,7 +566,7 @@ bedrock-app)
   _update_bedrock_credentials "${bedrock_app}" "${aws_profile}" "${aws_region}" \
     "${use_wsl:-false}" "${long_context}" "bedrock-app" "${app_profiles}" "${use_mantle}"
   _report_model_coverage "${app_profiles}"
-  ln -fns "${bedrock_app}" "${target}"
+  _activate "${bedrock_app}"
   printf 'Switched to bedrock-app config (application inference profiles)\n'
   printf 'Reminder: invoking these ARNs needs bedrock:InvokeModel* on\n'
   printf '          arn:aws:bedrock:*:<account>:application-inference-profile/*\n'
@@ -566,7 +577,7 @@ platform)
   _bootstrap "${platform}"
   _update_platform_credentials "${platform}" "${aws_profile}" "${aws_region}" \
     "${use_wsl:-false}" "${long_context}" "${workspace_id}"
-  ln -fns "${platform}" "${target}"
+  _activate "${platform}"
   printf 'Switched to Claude Platform on AWS config\n'
   ;;
 status)

@@ -65,7 +65,7 @@ fpath=(
   "${XDG_DATA_HOME}/zsh-completions/src"
 )
 
-autoload -Uz compinit && compinit
+autoload -Uz compinit && compinit -d "${XDG_CACHE_HOME}/zsh/zcompdump-${ZSH_VERSION}"
 _comp_options+=(globdots)
 
 autoload -U +X bashcompinit && bashcompinit
@@ -111,10 +111,9 @@ if type "${HOME}/.local/bin/mise" &>/dev/null; then
   fi
 fi
 
-command -v fnox >/dev/null 2>&1 && eval "$(fnox activate "$SHELL_NAME")"
-
 # Use Vim key binds.
 bindkey -v
+export KEYTIMEOUT=10 # Wait 0.1s after ESC instead of 0.4s.
 bindkey "^p" history-search-backward
 bindkey "^n" history-search-forward
 bindkey "^[OA" history-search-backward
@@ -147,9 +146,45 @@ export GPG_TTY
 #  "bindkey '^[[A' history-search-backward"
 #  "bindkey '^[[B' history-search-forward"
 #)
+# Cache the script a tool prints to set itself up, so starting a shell doesn't
+# run the tool. It's regenerated when the tool, its arguments or zoxide's
+# settings change.
+#
+#   _dfr_init <command> <args that print the script>
+zmodload -F zsh/stat b:zstat
+_dfr_init() {
+  local bin="${commands[${1}]:-}" file="${XDG_CACHE_HOME}/zsh/init/${1}.zsh"
+  local stamp="" first="" script=""
+  local -A info=()
+
+  [[ -n "${bin}" ]] || return 0
+
+  # Shells without a terminal find mise's shims, which all are the mise binary.
+  if [[ "${bin:A:t}" == "mise" ]]; then
+    eval "$("${bin}" "${@:2}")"
+    return
+  fi
+
+  zstat -H info -- "${bin}" 2>/dev/null
+  stamp="# ${bin:A}:${info[mtime]}:${info[size]}:${*}:${_ZO_ECHO:-}:${_ZO_RESOLVE_SYMLINKS:-}"
+  [[ -r "${file}" ]] && IFS= read -r first <"${file}"
+  if [[ "${first}" == "${stamp}" ]]; then
+    # shellcheck disable=SC1090
+    . "${file}"
+    return
+  fi
+
+  script="$("${bin}" "${@:2}")" && [[ -n "${script}" ]] || return 0
+  {
+    command mkdir -p -- "${file:h}" &&
+      print -r -- "${stamp}"$'\n'"${script}" >|"${file}.$$" &&
+      command mv -f -- "${file}.$$" "${file}"
+  } 2>/dev/null
+  eval "${script}"
+}
+
 # Set up fzf.
-# shellcheck disable=SC1090
-. <(fzf --zsh)
+_dfr_init fzf --zsh
 
 # Configure fzf.
 # shellcheck disable=SC1091
@@ -157,6 +192,7 @@ export GPG_TTY
 
 # zsh-autosuggestions settings.
 export ZSH_AUTOSUGGEST_BUFFER_MAX_SIZE=20
+export ZSH_AUTOSUGGEST_MANUAL_REBIND=1 # Bind widgets once, not on every prompt.
 
 # Load / source zsh plugins. fzf-tab has to load after compinit but before
 # plugins that wrap widgets such as fast-syntax-highlighting and
@@ -205,19 +241,20 @@ if [ -f "${XDG_CONFIG_HOME}/zsh/.aliases.local" ]; then . "${XDG_CONFIG_HOME}/zs
 # script is regenerated when its tool's binary changes (path and mtime), e.g.
 # after a mise or brew upgrade. Delete the directory to rebuild all of them.
 #
-#   _dfr_comp [--gap] [--file <path>] <command> [<args that print the script>]
+#   _dfr_comp [--gap] [--bash] [--file <path>] <command> [<args that print the script>]
 #
 #   --gap   only cache it while nothing else completes <command>, for tools
 #           whose brew and pacman packages ship a completion but whose mise
 #           installs (Debian) don't
+#   --bash  the script is a bash style completer that runs compinit itself
 #   --file  copy <path>, relative to the binary's real directory, instead of
 #           running the tool, for releases that ship a completion file
-zmodload -F zsh/stat b:zstat
 _dfr_comp() {
-  local gap=0 rel=""
+  local gap=0 bash=0 rel=""
   while [[ "${1}" == --* ]]; do
     case "${1}" in
     --gap) gap=1 ;;
+    --bash) bash=1 ;;
     --file)
       rel="${2}"
       shift
@@ -243,7 +280,12 @@ _dfr_comp() {
   [[ -r "${stamp_file}" ]] && IFS= read -r old <"${stamp_file}"
   [[ -s "${file}" && "${old}" == "${stamp}" ]] && return 0
 
-  if [[ -n "${rel}" ]]; then
+  if [[ "${bash}" == 1 ]]; then
+    local script=""
+    script="$("${bin}" "$@" 2>/dev/null | command sed "/compinit$/d")"
+    [[ "${script}" == *"complete -F _${cmd} ${cmd}"* ]] &&
+      print -r -- "#compdef ${cmd}"$'\n'"${script}"$'\n'"_bash_complete -F _${cmd}" >|"${tmp}"
+  elif [[ -n "${rel}" ]]; then
     cp -f -- "${bin:A:h}/${rel}" "${tmp}" 2>/dev/null
   else
     "${bin}" "$@" >|"${tmp}" 2>/dev/null
@@ -280,6 +322,7 @@ if [[ -t 0 ]]; then
   _dfr_comp kubectl completion zsh
   _dfr_comp mise completion zsh
   _dfr_comp op completion zsh
+  _dfr_comp --bash pkl shell-completion zsh
   _dfr_comp relgap completion zsh
   _dfr_comp ruff generate-shell-completion zsh
   _dfr_comp terraform-docs completion zsh
@@ -311,8 +354,7 @@ fi
   complete -C terragrunt -C terraform terragrunt
 
 # Complete scripts whose shebang is `usage`, such as adq and vpn-connect.
-# shellcheck disable=SC1090
-command -v usage >/dev/null 2>&1 && . <(usage generate completion-init "$SHELL_NAME")
+_dfr_init usage generate completion-init "$SHELL_NAME"
 
 # eval additional
-eval "$(zoxide init --cmd cd "$SHELL_NAME")"
+_dfr_init zoxide init --cmd cd "$SHELL_NAME"

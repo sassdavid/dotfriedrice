@@ -75,40 +75,37 @@ echo "To:         $(git log --oneline -1 "${current_commit}")"
 if [ "${dry_run}" = "true" ]; then
   echo ""
   echo "[dry-run] Would move tag '${tag}' to HEAD."
-  [ "${push_remote}" = "true" ] && echo "[dry-run] Would also delete and re-push the tag on the remote."
+  [ "${push_remote}" = "true" ] && echo "[dry-run] Would also force push the tag to the remote."
   exit 0
 fi
 
 echo ""
 
-# Delete the existing tag and recreate it at HEAD.
-git tag --delete "${tag}"
-
+# --force replaces the tag in one step, so it survives a failed signing.
 if [ "${tag_type}" = "tag" ]; then
   if [ -n "${tag_message}" ]; then
     # Preserve the original annotation message.
-    git tag --annotate --message="${tag_message}" "${tag}"
+    git tag --force --annotate --message="${tag_message}" "${tag}"
   else
     # Annotated tag with no message (e.g. signed with -m "").
     # -F /dev/null reads an empty message from /dev/null — the only
     # portable way to create a no-message annotated tag across git versions.
-    git tag --annotate -F /dev/null "${tag}"
+    git tag --force --annotate -F /dev/null "${tag}"
   fi
 else
-  git tag "${tag}"
+  git tag --force "${tag}"
 fi
 
 echo "Moved '${tag}' to HEAD."
 
-# Optionally delete the remote tag and push the new one.
+# Optionally replace the tag on the remote, origin wins if there are more.
 if [ "${push_remote}" = "true" ]; then
-  remote="$(git remote | head -1)"
+  remote="$(git remote | grep -x origin || git remote | head -1)"
   if [ -z "${remote}" ]; then
     echo "No remote found, skipping remote update."
     exit 0
   fi
   echo "Updating remote '${remote}'..."
-  git push "${remote}" ":refs/tags/${tag}" 2>/dev/null || true
-  git push "${remote}" "${tag}"
+  git push --force "${remote}" "refs/tags/${tag}"
   echo "Remote updated."
 fi

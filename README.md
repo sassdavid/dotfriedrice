@@ -326,8 +326,20 @@ declare -A GIT_IDENTITIES=(
 GIT_IDENTITIES_EXTRAS["client"]="${HOME}/src/client/"
 ```
 
-Each identity config also includes commented-out lines for SSH commit signing
-via 1Password. The install script auto-detects the signing binary on all
+The install script asks for the name and email of each identity. To skip that,
+for example on a new machine, fill them in. With a public SSH key, commits and
+tags get signed too:
+
+```sh
+GIT_IDENTITY_USERS["personal"]="Your Name <you@example.com>"
+GIT_IDENTITY_SIGNING_KEYS["personal"]="ssh-ed25519 AAAA..."
+```
+
+Outside of these directories git refuses to commit instead of guessing a name
+and email (`user.useConfigOnly`).
+
+Without a key, each identity config includes commented-out lines for SSH commit
+signing via 1Password. The install script auto-detects the signing binary on all
 supported platforms:
 
 - **macOS** — `/Applications/1Password.app/Contents/MacOS/op-ssh-sign`
@@ -347,7 +359,7 @@ to `signingkey` in `~/.config/git/config.local.{name}`.
 This is optional and off by default: nothing here needs 1Password or any other
 secret provider unless you turn it on.
 
-[fnox](https://fnox.jdx.dev) can load secrets in every directory under
+[fnox](https://fnox.jdx.dev) can give commands secrets in every directory under
 `$HOME` from a config file that only holds references to them, such as
 1Password items. [_fnox/home.toml](./_fnox/home.toml) is mine. It reads from my
 1Password account and vault, so to use this, copy it and change the provider
@@ -372,11 +384,12 @@ fnox-sync
 ```
 
 Run it again after you change a value in the vault or edit the file. Until the
-first sync, every prompt reads from the provider itself.
+first sync, fnox reads from the provider itself.
 
-Most of my secrets stay out of the interactive shell (`env = "exec"`), so
-editors and AI agents started from it don't see them. Give a secret to just the
-command that needs it (single quotes, so the inner shell expands the
+Secrets stay out of the interactive shell, so editors and AI agents started from
+it don't see them. To load the ones with `env = true` at every prompt, add
+`eval "$(fnox activate zsh)"` to your `.zshrc.local`. Otherwise give a secret to
+just the command that needs it (single quotes, so the inner shell expands the
 variables):
 
 ```sh
@@ -385,6 +398,9 @@ fnox exec --only 'NEXUS_*' -- sh -c 'curl -u "$NEXUS_USERNAME:$NEXUS_PASSWORD" .
 
 `atlas` is a shell function (see `.config/zsh/.aliases`) that does this for the
 Atlas credentials when your fnox config has them, so `atlas ...` works as usual.
+mise gets the GitHub token on its own too, through `github.credential_command`
+in [_mise/config.toml](./_mise/config.toml). `gh` has its own login, run
+`gh auth login` once per machine.
 
 ### 🪟 Extra WSL 2 steps
 

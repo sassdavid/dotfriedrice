@@ -1,3 +1,6 @@
+[user]
+  useConfigOnly = true
+
 [core]
   editor = nvim
   pager = delta

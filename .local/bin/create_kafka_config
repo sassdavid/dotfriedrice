@@ -27,6 +27,9 @@ set -o errexit
 set -o pipefail
 set -o nounset
 
+# The files written below hold a password.
+umask 077
+
 region="${usage_region:-}"
 profile="${usage_profile:-}"
 project_tag="${usage_project:-}"
@@ -65,17 +68,23 @@ secret="$(aws secretsmanager get-secret-value \
   --secret-id "${secret_name}" \
   --no-cli-pager --query SecretString --output text)"
 
-username="$(printf '%s' "${secret}" | jq -r '.username')"
-password="$(printf '%s' "${secret}" | jq -r '.password')"
-
 _msk_cluster_arn() {
+  # Compare whole name parts: "dev" must not match a "dev3" cluster.
   local arn
   arn="$(aws kafka list-clusters-v2 \
     --region "${region}" --profile "${profile}" \
     --no-cli-pager \
-    --query "ClusterInfoList[?contains(ClusterName, '${project_tag}') && contains(ClusterName, '${stack_tag}')].ClusterArn | [0]" \
-    --output text 2>/dev/null || true)"
-  if [[ -z "${arn}" || "${arn}" == "None" ]]; then
+    --query "ClusterInfoList[].[ClusterName, ClusterArn]" --output json |
+    jq -r --arg project "${project_tag}" --arg stack "${stack_tag}" '
+      def parts: "-" + gsub("[^A-Za-z0-9]+"; "-") + "-";
+      .[] | select(.[0] | parts | contains($project | parts) and contains($stack | parts)) | .[1]' || true)"
+  if [[ "${arn}" == *$'\n'* ]]; then
+    printf 'Error: more than one MSK cluster matches project="%s" stack="%s":\n%s\n' \
+      "${project_tag}" "${stack_tag}" "${arn}" >&2
+    printf '       Use --brokers to specify broker addresses manually.\n' >&2
+    return 1
+  fi
+  if [[ -z "${arn}" ]]; then
     printf 'Error: no MSK cluster found matching project="%s" stack="%s"\n' \
       "${project_tag}" "${stack_tag}" >&2
     printf '       Use --brokers to specify broker addresses manually.\n' >&2
@@ -180,14 +189,19 @@ write_properties() {
   mkdir -p "${properties_dir}"
   local config_file="${properties_dir}/${project_tag}-${stack_tag}.properties"
 
+  # Escaped twice: once for the quoted JAAS string, once for .properties.
+  local jaas
+  jaas="$(jq -r 'def esc: gsub("\\\\"; "\\\\") | gsub("\""; "\\\""); def prop: gsub("\\\\"; "\\\\");
+    "  username=\"\(.username | esc | prop)\" \\\n  password=\"\(.password | esc | prop)\";"' <<<"${secret}")"
+
   {
     [[ -n "${brokers}" ]] && printf 'bootstrap.servers=%s\n' "${brokers}"
     printf 'security.protocol=SASL_SSL\n'
     printf 'sasl.mechanism=SCRAM-SHA-512\n'
     printf 'sasl.jaas.config=org.apache.kafka.common.security.scram.ScramLoginModule required \\\n'
-    printf '  username="%s" \\\n' "${username}"
-    printf '  password="%s";\n' "${password}"
+    printf '%s\n' "${jaas}"
   } >"${config_file}"
+  chmod 600 "${config_file}"
 
   printf '\nWrote .properties: %s\n' "${config_file}"
   printf '\n  Example usage with kafka shell binaries (bootstrap.servers is in the file):\n'
@@ -206,7 +220,7 @@ write_kafkactl_config() {
   local ctx_tmp
   ctx_tmp="$(mktemp)"
   # shellcheck disable=SC2064
-  trap "rm -f '${ctx_tmp}'" RETURN
+  trap "rm -f '${ctx_tmp}'" EXIT
 
   {
     printf 'brokers:\n'
@@ -218,8 +232,8 @@ write_kafkactl_config() {
     printf '  enabled: true\n'
     printf 'sasl:\n'
     printf '  enabled: true\n'
-    printf '  username: "%s"\n' "${username}"
-    printf '  password: "%s"\n' "${password}"
+    # A JSON string is valid YAML, with the escaping done.
+    jq -r '"  username: \(.username | @json)", "  password: \(.password | @json)"' <<<"${secret}"
     printf '  mechanism: scram-sha512\n'
     [[ -n "${kafka_version}" ]] && printf 'kafkaVersion: "%s"\n' "${kafka_version}"
     printf 'requestTimeout: 60s\n'
@@ -234,6 +248,8 @@ write_kafkactl_config() {
     yq -i 'del(.["current-context"])' "${kafkactl_config}"
     printf '\nUpdated kafkactl config: %s\n' "${kafkactl_config}"
   fi
+
+  chmod 600 "${kafkactl_config}"
 
   if [[ "${set_current_context}" == "true" ]]; then
     if command -v kafkactl &>/dev/null; then

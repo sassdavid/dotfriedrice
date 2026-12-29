@@ -55,3 +55,7 @@ export DELTA_FEATURES="diff-so-fancy"
 # Load local settings if they exist.
 # shellcheck disable=SC1091
 if [ -f "${XDG_CONFIG_HOME}/zsh/.zprofile.local" ]; then . "${XDG_CONFIG_HOME}/zsh/.zprofile.local"; fi
+
+# Tools for login shells that don't read .zshrc, such as IDEs. This has to stay
+# last to come before Homebrew, .zshrc replaces it with the full activation.
+if [ -x "${HOME}/.local/bin/mise" ]; then eval "$("${HOME}/.local/bin/mise" activate zsh --shims)"; fi

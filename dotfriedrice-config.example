@@ -14,16 +14,6 @@ export DOTFRIEDRICE_UPSTREAM_URL="${DOTFRIEDRICE_UPSTREAM_URL:-https://github.co
 export DOTFRIEDRICE_BRANCH="${DOTFRIEDRICE_BRANCH:-main}"
 
 # -----------------------------------------------------------------------------
-# Personalization
-# -----------------------------------------------------------------------------
-
-# If you define these, they will get used instead of prompting you for them.
-# Keep in mind, after you've been prompted once your answers will be persisted
-# to your git config and read from there if these values are empty.
-export YOUR_NAME=
-export YOUR_EMAIL=
-
-# -----------------------------------------------------------------------------
 # Graphical User Interface (GUI)
 # -----------------------------------------------------------------------------
 
@@ -86,7 +76,7 @@ export PACKAGES_AUTO_CONFIRM="0"
 # It's useful if you want to skip a handful of packages without needing to
 # duplicate and maintain the default package list.
 #
-# You can use "pin" to pin / ignore updating a package. right now this behavior
+# You can use "pin" to pin / ignore updating a package. Right now this behavior
 # only applies to Arch Linux when using pacman or an AUR helper like yay.
 #
 # Here's a documented list of what's installed by default:
@@ -324,11 +314,23 @@ declare -A GIT_IDENTITIES_EXTRAS=()
 export GIT_IDENTITIES
 export GIT_IDENTITIES_EXTRAS
 
+# Fill these in to create the identities without being asked. Identities that
+# aren't listed get prompted for, and existing config.local.<name> files are
+# never changed. With a public SSH key, commits and tags get signed too.
+declare -A GIT_IDENTITY_USERS=()
+declare -A GIT_IDENTITY_SIGNING_KEYS=()
+
+#GIT_IDENTITY_USERS["personal"]="Your Name <you@example.com>"
+#GIT_IDENTITY_SIGNING_KEYS["personal"]="ssh-ed25519 AAAA..."
+
+export GIT_IDENTITY_USERS
+export GIT_IDENTITY_SIGNING_KEYS
+
 # -----------------------------------------------------------------------------
 # Secrets (fnox)
 # -----------------------------------------------------------------------------
 
-# A fnox config file with the secrets to load in every directory under $HOME.
+# A fnox config file with the secrets to use in every directory under $HOME.
 # It gets linked to ~/.config/fnox.toml. Empty means off: nothing is linked or
 # created, and nothing needs 1Password or any other secret provider.
 #

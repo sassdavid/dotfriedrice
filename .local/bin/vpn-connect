@@ -450,19 +450,16 @@ set_op_args() {
 fetch_credentials() {
   set_op_args
 
-  local creds user pass
+  local creds label count
   creds=$(op "${OP_ARGS[@]}" --fields label=username,label=password --format json --reveal)
-  user=$(printf '%s' "${creds}" | jq -r '[.[] | select(.label=="username") | .value] | @tsv')
-  pass=$(printf '%s' "${creds}" | jq -r '[.[] | select(.label=="password") | .value] | @tsv')
 
-  # @tsv collapses each match set to one line, so a duplicated label arrives as an embedded
-  # tab rather than silently picking whichever value jq emitted first.
-  [[ -n "${user}" ]] || die "1Password item '${PROFILE_OP_ITEM}' has no 'username' field"
-  [[ -n "${pass}" ]] || die "1Password item '${PROFILE_OP_ITEM}' has no 'password' field"
-  [[ "${user}" != *$'\t'* ]] || die "1Password item '${PROFILE_OP_ITEM}' has multiple 'username' fields"
-  [[ "${pass}" != *$'\t'* ]] || die "1Password item '${PROFILE_OP_ITEM}' has multiple 'password' fields"
-
-  printf '%s\n%s\n' "${user}" "${pass}"
+  # Not @tsv: it doubles every backslash, which types a wrong password.
+  for label in username password; do
+    count=$(jq --arg l "${label}" '[.[] | select(.label == $l and (.value // "") != "")] | length' <<<"${creds}")
+    ((count > 0)) || die "1Password item '${PROFILE_OP_ITEM}' has no '${label}' field"
+    ((count == 1)) || die "1Password item '${PROFILE_OP_ITEM}' has multiple '${label}' fields"
+    jq -r --arg l "${label}" '.[] | select(.label == $l and (.value // "") != "") | .value' <<<"${creds}"
+  done
 }
 
 fetch_otp() {
@@ -1306,8 +1303,8 @@ connect_profile() {
     log_info "Fetching credentials from 1Password..."
     creds=$(fetch_credentials)
     {
-      read -r user
-      read -r pass
+      IFS= read -r user
+      IFS= read -r pass
     } <<<"${creds}"
     creds=""
   fi

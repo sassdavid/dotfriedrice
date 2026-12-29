@@ -48,9 +48,6 @@ if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
   DOTFRIEDRICE_UPSTREAM_URL="${DOTFRIEDRICE_UPSTREAM_URL:-https://github.com/sassdavid/dotfriedrice}"
   DOTFRIEDRICE_BRANCH="${DOTFRIEDRICE_BRANCH:-main}"
 
-  YOUR_NAME="${YOUR_NAME:-}"
-  YOUR_EMAIL="${YOUR_EMAIL:-}"
-
   # Do we want to auto confirm installing config files during installation?
   CONFIG_INSTALL_AUTO_CONFIRM="${CONFIG_INSTALL_AUTO_CONFIRM:-0}"
 
@@ -247,7 +244,7 @@ if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
     MISE_DARWIN_SKIP=()
   fi
 
-  if [[ ! "${MISE_LANGUAGES+x}" ]]; then
+  if [[ ! "${MISE_LANGUAGES[*]+x}" ]]; then
     unset MISE_LANGUAGES
     declare -n MISE_LANGUAGES=DEFAULT_MISE_LANGUAGES
   fi
@@ -370,7 +367,7 @@ if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
     CONFIG_INSTALL_WSL_SKIP=()
   fi
 
-  if [[ ! "${SUDOERS_ENTRIES+x}" ]]; then
+  if [[ ! "${SUDOERS_ENTRIES[*]+x}" ]]; then
     unset SUDOERS_ENTRIES
     declare -n SUDOERS_ENTRIES=DEFAULT_SUDOERS_ENTRIES
   fi
@@ -385,7 +382,7 @@ if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
     SUDOERS_ENTRIES_SKIP=()
   fi
 
-  if [[ ! "${UDEV_RULES+x}" ]]; then
+  if [[ ! "${UDEV_RULES[*]+x}" ]]; then
     unset UDEV_RULES
     declare -n UDEV_RULES=DEFAULT_UDEV_RULES
   fi
@@ -418,13 +415,21 @@ if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
     SYSTEMD_ENABLED_SERVICES_SKIP=()
   fi
 
-  if [[ ! "${GIT_IDENTITIES+x}" ]]; then
+  if [[ ! "${GIT_IDENTITIES[*]+x}" ]]; then
     unset GIT_IDENTITIES
     declare -n GIT_IDENTITIES=DEFAULT_GIT_IDENTITIES
   fi
 
   if [[ ! "${GIT_IDENTITIES_EXTRAS+x}" ]]; then
     declare -A GIT_IDENTITIES_EXTRAS
+  fi
+
+  if [[ ! "${GIT_IDENTITY_USERS[*]+x}" ]]; then
+    declare -A GIT_IDENTITY_USERS
+  fi
+
+  if [[ ! "${GIT_IDENTITY_SIGNING_KEYS[*]+x}" ]]; then
+    declare -A GIT_IDENTITY_SIGNING_KEYS
   fi
 
   for identity in "${!GIT_IDENTITIES[@]}" "${!GIT_IDENTITIES_EXTRAS[@]}"; do
@@ -1278,8 +1283,11 @@ update_dotfriedrice() {
     git checkout --quiet "${local_branch}"
     git merge "origin/${DOTFRIEDRICE_BRANCH}"
 
-    # Insurance to always make sure an dotfriedrice-config exists.
-    cp -n "${DOTFRIEDRICE_PATH}/dotfriedrice-config.example" "${DOTFRIEDRICE_PATH}/dotfriedrice-config"
+    # Insurance to always make sure a dotfriedrice-config exists. Avoiding -n
+    # because this fails on macOS's version of BSD cp.
+    if [ ! -f "${DOTFRIEDRICE_PATH}/dotfriedrice-config" ]; then
+      cp "${DOTFRIEDRICE_PATH}/dotfriedrice-config.example" "${DOTFRIEDRICE_PATH}/dotfriedrice-config"
+    fi
 
     # Re-run this script because if an update happened, it's possible new
     # configuration was introduced which means reading in their env vars.
@@ -2074,8 +2082,18 @@ EOF
       if [ -f "${XDG_CONFIG_HOME}/password-store/.gpg-id" ]; then
         _skipping "'${XDG_CONFIG_HOME}/password-store' already exists for Docker Desktop"
       else
-        printf "Creating password store for Docker Desktop...\n\n"
-        pass init "${YOUR_EMAIL}"
+        # Docker Desktop saves its login with pass, which encrypts it with your
+        # GPG key: https://docs.docker.com/desktop/setup/sign-in/
+        local gpg_keys=()
+        mapfile -t gpg_keys < <(gpg --batch --list-secret-keys --with-colons 2>/dev/null |
+          awk -F: '$1 == "sec" { usable = ($2 !~ /[eird]/ && $12 ~ /E/) } $1 == "fpr" && usable { print $10; usable = 0 }')
+
+        if ((${#gpg_keys[@]} == 1)); then
+          printf "Creating password store for Docker Desktop...\n\n"
+          PASSWORD_STORE_DIR="${XDG_CONFIG_HOME}/password-store" pass init "${gpg_keys[0]}"
+        else
+          _warning "Docker Desktop needs a GPG key to save your login and you have ${#gpg_keys[@]}, create or choose one (gpg --generate-key), then run: pass init <GPG ID>"
+        fi
       fi
     fi
   fi
@@ -2186,7 +2204,7 @@ configure_git() {
     done
   fi
 
-  local identity path
+  local identity path git_user signing_key sign program
   for identity in "${identities[@]}"; do
     path="${config_dir}/config.local.${identity}"
 
@@ -2198,29 +2216,46 @@ configure_git() {
     YOUR_NAME="" YOUR_EMAIL=""
     printf "\nCONFIGURING '%s'\n" "${identity^^}"
 
+    git_user="${GIT_IDENTITY_USERS[${identity}]:-}"
+    if [[ "${git_user}" =~ ^(.+)\ \<(.+@.+)\>$ ]]; then
+      YOUR_NAME="${BASH_REMATCH[1]}"
+      YOUR_EMAIL="${BASH_REMATCH[2]}"
+    elif [[ -n "${git_user}" ]]; then
+      _error "GIT_IDENTITY_USERS[\"${identity}\"] is '${git_user}', it needs to be 'Your Name <you@example.com>'"
+    fi
+
     ask_for_name "${path}"
     ask_for_email "${path}"
+
+    # Signing is commented out unless this identity has a key. Without a known
+    # signing program git uses ssh-keygen.
+    signing_key="${GIT_IDENTITY_SIGNING_KEYS[${identity}]:-}"
+    sign="#" program="#"
+    if [[ -n "${signing_key}" ]]; then
+      sign=""
+      [[ -n "${ssh_sign_program}" ]] && program=""
+    fi
 
     cat >"${path}" <<EOF
 [user]
   name = "${YOUR_NAME}"
   email = "${YOUR_EMAIL}"
-  # Uncomment the options below to auto-sign your git commits / tags using SSH.
-  #signingkey = "${YOUR_EMAIL}"
+  # The commented options, if any, auto-sign your git commits / tags using SSH.
+  ${sign}signingkey = "${signing_key}"
 
-#[commit]
-#  gpgsign = true
+${sign}[commit]
+${sign}  gpgsign = true
 
 # This option requires git 2.23+ to work and you must annotate your tags,
 # although -m "" works if you want an empty message.
-#[tag]
-#  gpgSign = true
+${sign}[tag]
+${sign}  gpgSign = true
 
-#[gpg]
-#  format = ssh
+${sign}[gpg]
+${sign}  format = ssh
 
-#[gpg "ssh"]
-#  program = "${ssh_sign_program}"
+${sign}[gpg "ssh"]
+${program}  program = "${ssh_sign_program}"
 
 #[delta]
   # If you prefer side by side diffs, uncomment this.
@@ -2437,25 +2472,7 @@ configure_shell() {
       # shellcheck disable=SC2016,SC2128
       printf "\neval \"\$(%s/bin/brew shellenv)\"\n" "${prefix}" >>"${zprofile_path}"
     fi
-
-    if ! grep -q '^alias grep="grep -G"' "${aliases_path}" 2>/dev/null; then
-      cat <<EOF >>"${aliases_path}"
-
-alias grep="grep -G"
-alias fgrep="fgrep -G"
-alias egrep="egrep -G"
-EOF
-    fi
   else
-    if ! grep -q 'alias grep="grep --color=auto"' "${aliases_path}" 2>/dev/null; then
-      cat <<EOF >>"${aliases_path}"
-
-alias grep="grep --color=auto"
-alias fgrep="fgrep --color=auto"
-alias egrep="egrep --color=auto"
-EOF
-    fi
-
     # Is a Linux GUI supported?
     if [ "${GUI_ENABLED}" == "1" ]; then
       if ! grep -q "^if uwsm check may-start.*$" "${zprofile_path}" 2>/dev/null; then
