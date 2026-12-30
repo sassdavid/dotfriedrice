@@ -348,7 +348,7 @@ supported platforms:
 - **WSL 2** — `op-ssh-sign-wsl.exe` for the MSIX installer (8.11.18+) or
   the legacy path for the older EXE installer (8.11.16 and earlier)
 
-If you install 1Password after the initial dotfriedrice setup, re-run `./install`
+If you install 1Password after the initial dotfriedrice setup, re-run `dotfriedrice`
 and it will patch the signing program path into your existing identity configs.
 The `program =` line is pre-filled but left commented out — to activate signing
 you only need to uncomment the `[gpg "ssh"]` block and add your key fingerprint

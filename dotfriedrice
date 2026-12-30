@@ -2268,7 +2268,7 @@ EOF
 
   # If a signing program is now known, patch the empty placeholder in all identity
   # files (including pre-existing ones). This handles 1Password being installed
-  # after the initial dotfriedrice setup — re-running ./install picks it up.
+  # after the initial dotfriedrice setup — re-running dotfriedrice picks it up.
   # Only touches the line when it is still the commented-out empty placeholder;
   # manually configured or already-set lines are left untouched.
   if [[ -n "${ssh_sign_program}" ]]; then
