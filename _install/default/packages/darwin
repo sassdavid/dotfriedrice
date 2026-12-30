@@ -51,10 +51,8 @@ export DEFAULT_PACKAGES_BREW_CASK=(
   "obsidian"
   "orbstack"
   "pearcleaner"
-  "signal"
   "transmission"
   "viscosity"
-  "wispr-flow"
 )
 
 export DEFAULT_MISE_DARWIN=(

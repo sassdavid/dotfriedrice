@@ -1,0 +1,6 @@
+# Settings mise needs before it looks for config files, they have no effect in
+# config.toml. https://mise.jdx.dev/configuration.html#miserc
+
+# Also load the files named after this machine's platform, such as
+# config.debian.toml (with mise.debian.lock) on Debian and Ubuntu.
+auto_env = true

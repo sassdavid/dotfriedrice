@@ -230,7 +230,7 @@ if [ -f "${XDG_CONFIG_HOME}/zsh/.aliases.local" ]; then . "${XDG_CONFIG_HOME}/zs
 # completion command. A stub replaces the script cached here and asks mise for
 # the script on every <Tab>, so each tool below that mise would complete is
 # turned off in mise with `<command> = false` under [completions] in
-# _mise/config.toml (Debian-only tools in _mise/conf.d/debian.toml). The
+# _mise/config.toml (Debian-only tools in _mise/config.debian.toml). The
 # packslip tools stay with mise, except arbitre, which mise doesn't complete.
 # After a mise upgrade, list what it registers:
 #   mise hook-env -s zsh --force | grep '^#compdef'
