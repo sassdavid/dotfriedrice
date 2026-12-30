@@ -3,21 +3,28 @@
 #   Install: mise use -g usage   |   cargo install usage-cli
 # shellcheck shell=bash
 
+#USAGE min_usage_version "8.0"
 #USAGE name "claude_switch"
-#USAGE about "Switch the active Claude Code settings profile.\n\nUses ~/.claude/settings.json as a symlink pointing to the active profile.\nSettings live in the dotfriedrice repo under .config/claude/:\n  settings_personal.json          — tracked, no secrets\n  settings_bedrock.json.local     — gitignored; Amazon Bedrock via system-defined (global.*) inference profiles\n  settings_bedrock_app.json.local — gitignored; Amazon Bedrock via application inference profile ARNs (cost attribution)\n  settings_platform.json.local    — gitignored; Claude Platform on AWS (Anthropic-operated) creds + workspace id\n  settings_cloud.json.example     — tracked shared template; bootstraps the .local files\n  models.json                     — tracked model table shared by both bedrock modes"
+#USAGE about "Switch the active Claude Code settings profile.\n\nUses ~/.claude/settings.json as a symlink pointing to the active profile.\nSettings live in the dotfriedrice repo under .config/claude/:\n  settings_personal.json          — tracked, no secrets\n  settings_bedrock.json.local     — gitignored; Amazon Bedrock via system-defined (global.*) inference profiles\n  settings_platform.json.local    — gitignored; Claude Platform on AWS (Anthropic-operated) creds + workspace id\n  settings_cloud.json.example     — tracked shared template; bootstraps the .local files\n  models.json                     — tracked model table of the bedrock mode"
 #USAGE arg "[mode]" help="Profile to activate (default: status)" default="status" {
-#USAGE   choices "personal" "bedrock" "bedrock-app" "platform" "status"
+#USAGE   choices "personal" "bedrock" "platform" "status"
 #USAGE }
-#USAGE flag "--profile <profile>"          help_heading="AWS credentials" help="AWS SSO profile name (required for bedrock/bedrock-app/platform; updates .local if changed)"
-#USAGE flag "--region <region>"            help_heading="AWS credentials" help="AWS region (required for bedrock/bedrock-app/platform; updates .local if changed)"
-#USAGE flag "--wsl"                        help_heading="AWS credentials" help="Use --no-browser for AWS SSO login (WSL/headless; bedrock/bedrock-app/platform only)"
-#USAGE flag "--workspace-id <workspace_id>" help_heading="Provider options" help="Claude Platform on AWS workspace id, wrkspc_… (required for platform only)"
+#USAGE flag "--profile <profile>"          help_heading="AWS credentials" help="AWS SSO profile name (required for bedrock/platform; updates .local if changed)" {
+#USAGE   required_if_eq "mode" "bedrock"
+#USAGE   required_if_eq "mode" "platform"
+#USAGE }
+#USAGE flag "--region <region>"            help_heading="AWS credentials" help="AWS region (required for bedrock/platform; updates .local if changed)" {
+#USAGE   required_if_eq "mode" "bedrock"
+#USAGE   required_if_eq "mode" "platform"
+#USAGE }
+#USAGE flag "--wsl"                        help_heading="AWS credentials" help="Use --no-browser for AWS SSO login (WSL/headless; bedrock/platform only)"
+#USAGE flag "--workspace-id <workspace_id>" help_heading="Provider options" help="Claude Platform on AWS workspace id, wrkspc_… (required for platform only)" {
+#USAGE   required_if_eq "mode" "platform"
+#USAGE }
 #USAGE flag "--no-long-context"            help_heading="Provider options" help="Hold sessions to the standard 200K context (1M is the default) by setting CLAUDE_CODE_DISABLE_1M_CONTEXT. Every pinned model is natively 1M on Bedrock and on Claude Platform on AWS, so no pin carries a [1m] suffix"
-#USAGE flag "--mantle" negate="--no-mantle" default=#false help_heading="Provider options" help="Route Mantle-format model IDs to the Mantle endpoint alongside the Invoke API (bedrock/bedrock-app; off by default — the Invoke API serves every model in models.json, and on bedrock-app a Mantle request would escape application-inference-profile attribution)"
+#USAGE flag "--mantle" negate="--no-mantle" default=#false help_heading="Provider options" help="Route Mantle-format model IDs to the Mantle endpoint alongside the Invoke API (bedrock only; off by default — the Invoke API serves every model in models.json)"
 #USAGE example "claude_switch personal"                                                                                           header="Switch to personal subscription"
 #USAGE example "claude_switch bedrock --profile <aws_profile> --region us-west-2"                                                 header="Switch to Amazon Bedrock via global.* inference profiles (1M context by default)"
-#USAGE example "claude_switch bedrock-app --profile <aws_profile> --region us-west-2"                                             header="Switch to Amazon Bedrock via application inference profile ARNs (cost attribution)"
-#USAGE example "claude_switch bedrock-app --profile <aws_profile> --region us-west-2 --mantle"                                    header="Same, but keep the Mantle endpoint reachable alongside the Invoke API"
 #USAGE example "claude_switch bedrock --profile <aws_profile> --region us-west-2 --wsl --no-long-context"                         header="Switch to Amazon Bedrock with WSL login and standard 200K context"
 #USAGE example "claude_switch platform --profile <aws_profile> --region us-west-2 --workspace-id wrkspc_01ABCDEF"                 header="Switch to Claude Platform on AWS (1M context by default)"
 #USAGE example "claude_switch status"                                                                                            header="Show current active profile"
@@ -26,8 +33,9 @@
 # non-#USAGE line and silently drops the rest.
 #
 # --mantle/--no-mantle is one negate= flag, so usage_mantle is always "true" or
-# "false" and must be compared, not tested with -n. required_if= against a
-# positional arg value is unenforced in usage 6.4.0, hence the manual checks below.
+# "false" and must be compared, not tested with -n. required_if_eq (checked on usage
+# 8.0.0) makes a flag required for a mode; the spec has no way to say that a flag is
+# allowed for some modes only, hence the manual checks below.
 
 set -o errexit
 set -o pipefail
@@ -37,7 +45,6 @@ dotfriedrice_claude="${DOTFRIEDRICE_PATH:-${HOME}/src/github/dotfriedrice}/.conf
 target="${HOME}/.claude/settings.json"
 personal="${dotfriedrice_claude}/settings_personal.json"
 bedrock="${dotfriedrice_claude}/settings_bedrock.json.local"
-bedrock_app="${dotfriedrice_claude}/settings_bedrock_app.json.local"
 platform="${dotfriedrice_claude}/settings_platform.json.local"
 cloud_example="${dotfriedrice_claude}/settings_cloud.json.example"
 models_table="${dotfriedrice_claude}/models.json"
@@ -45,7 +52,7 @@ models_table="${dotfriedrice_claude}/models.json"
 # Claude Code rewrites settings in its own schema key order, so generated files
 # follow it to stay byte-stable across an in-app /model or /config change. A subset
 # of the top-level keys of the settings schema, in Claude Code's write order
-# (2.1.280, unchanged through 2.1.347); the schemastore schema orders them
+# (2.1.280, unchanged through 2.1.358); the schemastore schema orders them
 # differently. 2.1.280 moved bashOutputMaxChars up between disableAllHooks and
 # statusLine, and placed modelSettings after effortLevel. subagentStatusLine is left
 # out: the subagent-rows mod replaced it (2.1.336).
@@ -90,11 +97,13 @@ settings_baseline_jq='
     # 2x the default (30000), clamped to 4000-128000. This sizes the inline
     # ceiling, which BASH_MAX_OUTPUT_LENGTH never did.
     | .bashOutputMaxChars = 60000
-    # Opus 5.5, Sonnet 5.5 and Fable 5.2 default to medium; a pre-per-model /effort
-    # no longer carries over.
+    # These default to medium, and a level saved for one version does not carry over
+    # to the next. The 5.5 models stay listed: Claude Code can fall back to them.
     | .modelSettings["claude-opus-5-5"].effortLevel = "high"
     | .modelSettings["claude-sonnet-5-5"].effortLevel = "high"
     | .modelSettings["claude-fable-5-2"].effortLevel = "high"
+    | .modelSettings["claude-opus-5-6"].effortLevel = "high"
+    | .modelSettings["claude-sonnet-5-6"].effortLevel = "high"
     # Since 2.1.334 the default on 1M models is auto, about 400K. Sessions here
     # run past 500K, so every profile compacts near the full window. Top-level,
     # so model versions released later get it too; Claude Code caps it at the
@@ -150,23 +159,6 @@ _status() {
     real="$(readlink "${target}")"
     case "${real}" in
     *personal*) echo "current: personal" ;;
-    # Must precede the *bedrock* arm: the app filename also contains "bedrock".
-    *bedrock_app*)
-      local aws_prof auth_refresh opus_name tags
-      aws_prof="$(jq -r '.env.AWS_PROFILE // ""' "${real}" 2>/dev/null)"
-      auth_refresh="$(jq -r '.awsAuthRefresh // ""' "${real}" 2>/dev/null)"
-      opus_name="$(jq -r '.env.ANTHROPIC_DEFAULT_OPUS_MODEL_NAME // ""' "${real}" 2>/dev/null)"
-      tags=""
-      [[ "${auth_refresh}" == *"--no-browser"* ]] && tags+=" [wsl]"
-      tags+="$(_context_tag "${real}")"
-      [[ "$(jq -r '.env.CLAUDE_CODE_USE_MANTLE // ""' "${real}" 2>/dev/null)" == "1" ]] && tags+=" [mantle]"
-      [[ -n "${opus_name}" ]] && tags+=" ${opus_name}"
-      if [[ -n "${aws_prof}" ]]; then
-        printf 'current: bedrock-app (%s)%s\n' "${aws_prof}" "${tags}"
-      else
-        printf 'current: bedrock-app%s\n' "${tags}"
-      fi
-      ;;
     *bedrock*)
       local aws_prof auth_refresh tags
       aws_prof="$(jq -r '.env.AWS_PROFILE // ""' "${real}" 2>/dev/null)"
@@ -174,7 +166,7 @@ _status() {
       tags=""
       [[ "${auth_refresh}" == *"--no-browser"* ]] && tags+=" [wsl]"
       tags+="$(_context_tag "${real}")"
-      # Mantle is opt-in in this mode too, so it is worth surfacing when on.
+      # Mantle is opt-in, so it is worth surfacing when on.
       [[ "$(jq -r '.env.CLAUDE_CODE_USE_MANTLE // ""' "${real}" 2>/dev/null)" == "1" ]] && tags+=" [mantle]"
       if [[ -n "${aws_prof}" ]]; then
         printf 'current: bedrock (%s)%s\n' "${aws_prof}" "${tags}"
@@ -198,9 +190,9 @@ _status() {
     *) echo "current: unknown → ${real}" ;;
     esac
   elif [[ ! -e "${target}" ]]; then
-    printf 'No active profile: %s does not exist\nRun: claude_switch bedrock|bedrock-app|personal\n' "${target}" >&2
+    printf 'No active profile: %s does not exist\nRun: claude_switch personal|bedrock|platform\n' "${target}" >&2
   else
-    printf 'No active profile: %s is not a symlink\nRun: claude_switch bedrock|bedrock-app|personal\n' "${target}" >&2
+    printf 'No active profile: %s is not a symlink\nRun: claude_switch personal|bedrock|platform\n' "${target}" >&2
   fi
 }
 
@@ -216,36 +208,10 @@ _bootstrap() {
   fi
 }
 
-# ACTIVE application inference profiles keyed by backing foundation-model ID, the
-# join key in models.json, so a profile rename in Terraform is harmless:
-#   { "anthropic.claude-opus-5": { "name": "map-opus-5", "arn": "arn:…" }, … }
-# Prints "{}" and warns when AWS is unreachable, so expired SSO never blocks a switch.
-_discover_app_profiles() {
-  local profile="${1}" region="${2}" out
-  if ! out="$(aws bedrock list-inference-profiles \
-    --type-equals APPLICATION \
-    --profile "${profile}" \
-    --region "${region}" \
-    --output json 2>/dev/null)"; then
-    printf 'Warning: could not list application inference profiles (profile %s, region %s).\n' \
-      "${profile}" "${region}" >&2
-    printf '         Leaving the existing model configuration untouched. Log in with aws sso and retry: aws sso login --profile %s\n' \
-      "${profile}" >&2
-    echo '{}'
-    return 0
-  fi
-  jq -c '[ .inferenceProfileSummaries[]
-           | select(.status == "ACTIVE")
-           | { key:   (.models[0].modelArn | split("/") | last),
-               value: { name: .inferenceProfileName, arn: .inferenceProfileArn } } ]
-         | from_entries' <<<"${out}"
-}
-
-# Shared by both bedrock modes so they cannot drift. Only the mapped value differs:
-# a global.* profile ID for `bedrock`, an application profile ARN for `bedrock-app`.
+# Pins every family to a global.* system-defined inference profile from models.json.
 _update_bedrock_credentials() {
   local file="${1}" profile="${2}" region="${3}" wsl="${4}" lctx="${5}"
-  local mode="${6}" arn_json="${7}" mantle="${8}"
+  local mantle="${6}"
 
   local current_profile current_region current_auth_refresh
   current_profile="$(jq -r '.env.AWS_PROFILE // ""' "${file}")"
@@ -262,44 +228,23 @@ _update_bedrock_credentials() {
     desired_auth_refresh="aws sso login --profile ${effective_profile}"
   fi
 
-  # Failed discovery yields {}: apply credentials and routing, keep the model config.
-  local apply_models="true"
-  if [[ "${mode}" == "bedrock-app" && "${arn_json}" == "{}" ]]; then
-    apply_models="false"
-    printf 'Keeping existing model config: no application inference profiles resolved\n' >&2
-  fi
-
   local tmp
   tmp="$(mktemp)"
   # shellcheck disable=SC2064
   trap "rm -f '${tmp}'" RETURN
 
   jq --slurpfile table "${models_table}" \
-    --argjson arns "${arn_json}" \
-    --arg mode "${mode}" \
     --argjson lctx "${lctx}" \
     --argjson mantle "${mantle}" \
-    --argjson applyModels "${apply_models}" \
     --argjson keyOrder "${settings_key_order}" \
     --arg p "${effective_profile}" \
     --arg r "${effective_region}" \
     --arg auth "${desired_auth_refresh}" "${settings_baseline_jq}${settings_reorder_jq}"'
-    ($table[0].models) as $all
-    | ( if $mode == "bedrock-app"
-        then [ $all[]
-               | select(.foundationModel != null and $arns[.foundationModel] != null)
-               | . + { value:   $arns[.foundationModel].arn,
-                       profile: $arns[.foundationModel].name } ]
-        else [ $all[]
-               | select(.bedrock != null)
-               | . + { value: .bedrock, profile: "" } ]
-        end
-      ) as $sel
-    | ( $sel | sort_by(.family, .rank) ) as $sorted
+    ( $table[0].models | sort_by(.family, .rank) ) as $sorted
     | ( $sorted | group_by(.family) | map(min_by(.rank)) ) as $winners
     | ( $sorted | map(select(.family == "opus")) ) as $opus
     | ( $winners | map(select(.family == "sonnet")) ) as $sonnet
-    | ( $sel | map({ key: .id, value: .value }) | from_entries ) as $overrides
+    | ( $table[0].models | map({ key: .id, value: .bedrock }) | from_entries ) as $overrides
     | [ ($opus[1].id // empty), ($sonnet[0].id // empty) ] as $fallback
 
     # --- credentials ---
@@ -323,29 +268,13 @@ _update_bedrock_credentials() {
                else .env.CLAUDE_CODE_DISABLE_1M_CONTEXT = "1" end
 
     # --- models ---
-    | if $applyModels then
-        # Cleared first so a dropped family cannot survive a switch.
-        (.env |= with_entries(select(.key | startswith("ANTHROPIC_DEFAULT_") | not)))
-        | reduce $winners[] as $w (.;
-            ("ANTHROPIC_DEFAULT_" + ($w.family | ascii_upcase) + "_MODEL") as $k
-            # No [1m]: on bedrock-app a bare ARN is the value its modelOverrides
-            # entry maps, which is how Claude Code identifies the model.
-            | .env[$k] = $w.value
-            # bedrock-app only: Claude Code recognises any <prefix>.anthropic.claude-*
-            # ID, but an ARN resolves to its opaque last segment, which matches
-            # nothing. _SUPPORTED_CAPABILITIES REPLACES built-in detection.
-            | if $mode == "bedrock-app"
-              then .env[$k + "_NAME"] = $w.id + " (" + $w.profile + ")"
-                 | .env[$k + "_DESCRIPTION"] = "Bedrock application inference profile " + $w.profile
-                 | .env[$k + "_SUPPORTED_CAPABILITIES"] = $w.capabilities
-              else . end
-          )
-        | (if ($overrides | length) > 0 then .modelOverrides = $overrides
-                                        else del(.modelOverrides) end)
-        # Anthropic IDs, so they resolve through modelOverrides and stay attributed.
-        | (if ($fallback | length) > 0 then .fallbackModel = $fallback
-                                       else del(.fallbackModel) end)
-      else . end
+    # Cleared first so a dropped family cannot survive a switch.
+    | .env |= with_entries(select(.key | startswith("ANTHROPIC_DEFAULT_") | not))
+    | reduce $winners[] as $w (.;
+        .env["ANTHROPIC_DEFAULT_" + ($w.family | ascii_upcase) + "_MODEL"] = $w.bedrock)
+    | .modelOverrides = $overrides
+    # Anthropic IDs, resolved through modelOverrides.
+    | .fallbackModel = $fallback
     # Without both, jq would append new keys wherever the last write left off.
     | baseline
     | .env |= (to_entries | sort_by(.key) | from_entries)
@@ -370,41 +299,17 @@ _update_bedrock_credentials() {
     fi
   fi
 
-  if [[ "${apply_models}" == "true" ]]; then
-    local ctx_note="200K context (CLAUDE_CODE_DISABLE_1M_CONTEXT=1)"
-    [[ "${lctx}" == "true" ]] && ctx_note="native 1M context"
-    printf 'Updated models            → %s versions via modelOverrides, %s\n' \
-      "$(jq -r '.modelOverrides // {} | length' "${file}")" "${ctx_note}"
-    jq -r '.env
-         | to_entries
-         | map(select(.key | test("^ANTHROPIC_DEFAULT_[A-Z]+_MODEL$")))
-         | .[]
-         | "  " + (.key | ltrimstr("ANTHROPIC_DEFAULT_") | rtrimstr("_MODEL") | ascii_downcase)
-                + " → " + .value' "${file}"
-  fi
+  local ctx_note="200K context (CLAUDE_CODE_DISABLE_1M_CONTEXT=1)"
+  [[ "${lctx}" == "true" ]] && ctx_note="native 1M context"
+  printf 'Updated models            → %s versions via modelOverrides, %s\n' \
+    "$(jq -r '.modelOverrides | length' "${file}")" "${ctx_note}"
+  jq -r '.env
+       | to_entries
+       | map(select(.key | test("^ANTHROPIC_DEFAULT_[A-Z]+_MODEL$")))
+       | .[]
+       | "  " + (.key | ltrimstr("ANTHROPIC_DEFAULT_") | rtrimstr("_MODEL") | ascii_downcase)
+              + " → " + .value' "${file}"
   printf 'Settings updated in %s\n' "${file}"
-  return 0
-}
-
-# Reports drift both ways: a model in only one of Terraform or models.json.
-_report_model_coverage() {
-  local arn_json="${1}"
-  [[ "${arn_json}" == "{}" ]] && return 0
-
-  local missing extra
-  missing="$(jq -r --argjson arns "${arn_json}" '
-    [ .models[] | select($arns[.foundationModel] == null) | .id ] | join(", ")
-  ' "${models_table}")"
-  extra="$(jq -r --slurpfile table "${models_table}" '
-    [ to_entries[]
-      | select(.key as $fm | ($table[0].models | map(.foundationModel) | index($fm)) == null)
-      | .value.name ] | join(", ")
-  ' <<<"${arn_json}")"
-
-  [[ -n "${missing}" ]] &&
-    printf 'Note: no application inference profile for: %s (add one in Terraform to route it)\n' "${missing}"
-  [[ -n "${extra}" ]] &&
-    printf 'Note: application profiles with no models.json row: %s (add a row to expose them)\n' "${extra}"
   return 0
 }
 
@@ -449,12 +354,12 @@ _update_platform_credentials() {
     | .awsAuthRefresh = $auth
     | .env.CLAUDE_CODE_USE_ANTHROPIC_AWS = "1"
     | .env.ANTHROPIC_AWS_WORKSPACE_ID = $w
-    | .env.ANTHROPIC_DEFAULT_OPUS_MODEL   = "claude-opus-5-5"
-    | .env.ANTHROPIC_DEFAULT_SONNET_MODEL = "claude-sonnet-5-5"
+    | .env.ANTHROPIC_DEFAULT_OPUS_MODEL   = "claude-opus-5-6"
+    | .env.ANTHROPIC_DEFAULT_SONNET_MODEL = "claude-sonnet-5-6"
     | .env.ANTHROPIC_DEFAULT_HAIKU_MODEL  = "claude-haiku-5-5"
     | .env.ANTHROPIC_DEFAULT_FABLE_MODEL  = "claude-fable-5-2"
     # Plain Claude API IDs, so no modelOverrides hop is needed to reach them.
-    | .fallbackModel = [ "claude-opus-5", "claude-sonnet-5-5" ]
+    | .fallbackModel = [ "claude-opus-5-5", "claude-sonnet-5-6" ]
     | if $lctx then del(.env.CLAUDE_CODE_DISABLE_1M_CONTEXT)
                else .env.CLAUDE_CODE_DISABLE_1M_CONTEXT = "1" end
     | baseline
@@ -499,15 +404,14 @@ _activate() {
 }
 
 if [[ -n "${use_wsl}" || -n "${use_no_long_context}" ]] &&
-  [[ "${mode}" != "bedrock" && "${mode}" != "bedrock-app" && "${mode}" != "platform" ]]; then
-  printf 'Error: --wsl and --no-long-context are only supported for bedrock, bedrock-app and platform modes\n' >&2
+  [[ "${mode}" != "bedrock" && "${mode}" != "platform" ]]; then
+  printf 'Error: --wsl and --no-long-context are only supported for bedrock and platform modes\n' >&2
   exit 1
 fi
 
 # Only --mantle is gated: an explicit --no-mantle equals the default.
-if [[ "${use_mantle}" == "true" ]] &&
-  [[ "${mode}" != "bedrock" && "${mode}" != "bedrock-app" ]]; then
-  printf 'Error: --mantle is only supported for bedrock and bedrock-app modes\n' >&2
+if [[ "${use_mantle}" == "true" && "${mode}" != "bedrock" ]]; then
+  printf 'Error: --mantle is only supported for bedrock mode\n' >&2
   exit 1
 fi
 
@@ -516,27 +420,9 @@ if [[ -n "${workspace_id}" && "${mode}" != "platform" ]]; then
   exit 1
 fi
 
-if [[ "${mode}" == "bedrock" || "${mode}" == "bedrock-app" || "${mode}" == "platform" ]]; then
-  [[ -n "${aws_profile}" ]] || {
-    printf 'Error: --profile is required when switching to %s\n' "${mode}" >&2
-    exit 1
-  }
-  [[ -n "${aws_region}" ]] || {
-    printf 'Error: --region is required when switching to %s\n' "${mode}" >&2
-    exit 1
-  }
-fi
-
-if [[ "${mode}" == "bedrock" || "${mode}" == "bedrock-app" ]]; then
+if [[ "${mode}" == "bedrock" ]]; then
   [[ -f "${models_table}" ]] || {
     printf 'Error: model table not found: %s\n' "${models_table}" >&2
-    exit 1
-  }
-fi
-
-if [[ "${mode}" == "platform" ]]; then
-  [[ -n "${workspace_id}" ]] || {
-    printf 'Error: --workspace-id is required when switching to platform\n' >&2
     exit 1
   }
 fi
@@ -555,23 +441,9 @@ bedrock)
   # Off by default: the Invoke API serves every model in models.json. The flag alone
   # routes nothing, since Mantle needs Mantle-format IDs (anthropic.claude-sonnet-5-5).
   _update_bedrock_credentials "${bedrock}" "${aws_profile}" "${aws_region}" \
-    "${use_wsl:-false}" "${long_context}" "bedrock" "{}" "${use_mantle}"
+    "${use_wsl:-false}" "${long_context}" "${use_mantle}"
   _activate "${bedrock}"
   printf 'Switched to bedrock config (system-defined inference profiles)\n'
-  ;;
-bedrock-app)
-  _bootstrap "${bedrock_app}"
-  app_profiles="$(_discover_app_profiles "${aws_profile}" "${aws_region}")"
-  # Also off: a Mantle request would escape application-profile attribution.
-  _update_bedrock_credentials "${bedrock_app}" "${aws_profile}" "${aws_region}" \
-    "${use_wsl:-false}" "${long_context}" "bedrock-app" "${app_profiles}" "${use_mantle}"
-  _report_model_coverage "${app_profiles}"
-  _activate "${bedrock_app}"
-  printf 'Switched to bedrock-app config (application inference profiles)\n'
-  printf 'Reminder: invoking these ARNs needs bedrock:InvokeModel* on\n'
-  printf '          arn:aws:bedrock:*:<account>:application-inference-profile/*\n'
-  printf '          — the AWSBedrock{,Opus}UserAccessPolicy permission sets only\n'
-  printf '          allow inference-profile/*anthropic*, which does not match.\n'
   ;;
 platform)
   _bootstrap "${platform}"

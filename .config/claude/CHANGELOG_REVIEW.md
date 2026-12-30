@@ -1,7 +1,7 @@
 # Claude Code changelog review
 
-Last reviewed: **2.1.347**, reviewed 2026-12-14.
-Next review starts at the first `## ` heading above `## 2.1.347`.
+Last reviewed: **2.1.358**, reviewed 2026-12-30.
+Next review starts at the first `## ` heading above `## 2.1.358`.
 
 Sources:
 
@@ -23,6 +23,79 @@ Sources:
 
 `claude_switch` does no migration. When a key is retired, edit the settings files by
 hand; the script only writes the keys it owns.
+
+## 2.1.348 to 2.1.358
+
+New models: Opus 5.6 and Sonnet 5.6 (2.1.354), at the 5.5 prices ($4/$20 and $2/$10 per
+Mtok). 2.1.350, 2.1.351 and 2.1.355 to 2.1.357 list only bug fixes. No setting used here
+is retired.
+
+Applied:
+
+- Opus 5.6 and Sonnet 5.6 are the pins in every provider mode. `models.json` has a rank-1
+  row for each, and platform mode hard-codes the plain IDs. `fallbackModel` is now Opus
+  5.5, then Sonnet 5.6.
+  - Effort `high` for both in every profile and in the baseline. They default to `medium`,
+    and a level saved for 5.5 doesn't carry over (model-config.md).
+  - Opus 5.6 needs the Bedrock data retention mode `aws_review`, set per region
+    (amazon-bedrock.md). us-west-2 has had it since 2026-12-22. AWS keeps prompts and
+    replies for up to 30 days and may review flagged ones.
+  - Mantle has no 5.6 yet (2.1.354). `--mantle` stays off by default.
+- Removed from `models.json`: Opus 4.8 and 4.7, Sonnet 4.6 and 4.5, Haiku 4.5, Fable 5.
+  Their `map-*` profiles left Terraform on 2026-12-22, and the account has no model
+  agreement for them.
+- The `bedrock-app` mode is gone from `claude_switch`, with its ARN discovery, the
+  `foundationModel` and `capabilities` columns of `models.json`, and the ARN segment of
+  the status line.
+  - Why: it existed to put Bedrock spend under the MAP tag. It never could: no SSO policy
+    allows `application-inference-profile/*`, so every call got AccessDenied. The
+    profiles had no invocation in 150 days, and MAP is not wanted for Bedrock.
+  - A `settings_bedrock_app.json.local` left on a machine is unused: delete it by hand.
+- `claude_switch` states its required flags in the usage spec (`required_if_eq`) instead
+  of in shell, and warns on a usage older than 8.0. Checked on usage 8.0.0, for each mode
+  with and without its flags.
+- Fable 5.2 and 5.1 stay in the table but have no model agreement in the account either,
+  so `/model fable` is not expected to work on Bedrock. Left so by choice.
+- `subagent-rows` 1.1.0, from props that `AgentRow` has in the current type declarations:
+  - The agent's own cost (`$0.42`), hidden under a cent, `~` when a price is unknown. The
+    default limit on concurrent subagents went from 20 to 64 (2.1.349).
+  - The effort the last request carried, before the one set for the agent. An agent that
+    inherits its level used to show none.
+  - The description's width counts every nesting level, not one.
+  - `(+N)`, the agents still at work below a row. The panel shows nested rows only once
+    their parent is opened (sub-agents.md), and the mod's `body` had replaced the engine's
+    own count.
+  - `claude plugin validate` and 20 tests pass. Each new part was broken on purpose, and
+    its test failed.
+  - Live on 2.1.358, in a session already open when the mod changed:
+    `● Explore 6s 3% +35k $0.19 ·high opus-5-6 Test the subagent row display`. With
+    three nested levels, the rows showed `(+2)`, `(+1)` and no count, and all three
+    descriptions were cut with `…` at the same column.
+- Settings key order in the 2.1.358 binary: unchanged, read back with the recipe in
+  `claude_switch`, all 39 keys.
+- Checked: a `claude_switch` run after the refactor leaves the `bedrock` and `platform`
+  files byte-identical, and a fresh bootstrap of `bedrock` equals the real file.
+  `claude -p` answered on both 5.6 models with the `bedrock` and `platform` profiles.
+  shellcheck, shfmt and `usage lint --warnings-as-errors` pass.
+
+Checked and left as they are:
+
+- Status line: statusline.md lists no new input field.
+- Advisor: deprecated, off from 2027-01-05 on subscriptions and 2027-01-20 on Platform on
+  AWS. No profile sets `advisorModel`; it is only a name in `settings_key_order`.
+- `MEMORY.md` is no longer presented to Claude as instructions to follow exactly
+  (2.1.348). Rules that must hold belong in `CLAUDE.md`.
+- `/doctor prompt-audit` now also checks saved memories (2.1.354). Not run yet.
+- Fullscreen scroll acceleration is off by default in Ghostty (2.1.352).
+  `wheelScrollAccelerationEnabled: true` brings it back; not needed so far.
+- Shift+Up/Down for effort works on the cloud profiles (2.1.354), not on personal, where
+  `DO_NOT_TRACK=1` stops feature-flag fetching.
+- New opt-in knobs stay unset: `CLAUDE_CODE_WEB_SEARCH_MODEL` (2.1.349),
+  `CLAUDE_CODE_MAX_TOOL_USE_CONCURRENCY` (2.1.348),
+  `CLAUDE_CODE_RESTORE_CONFIG_FROM_BACKUP` (2.1.348), `sandbox.filesystem.ask` (2.1.354)
+  and `sandbox.network.allowLocalPorts` (2.1.352; no profile uses the sandbox).
+- Not relevant here: self-hosted runner, Claude apps gateway, VS Code, web and Windows
+  items.
 
 ## 2.1.337 to 2.1.347
 

@@ -18,7 +18,7 @@ const row = (over: Partial<AgentRowProps> = {}): AgentRowProps =>
     label: 'Find the retry policy',
     startTime: NOW - 65_000,
     cwd: '/tmp/repo',
-    model: 'global.anthropic.claude-opus-5-5',
+    model: 'global.anthropic.claude-opus-5-6',
     contextWindowSize: 1_000_000,
     tokenCount: 420_000,
     tokenSamples: [400_000, 410_000, 420_000],
@@ -31,14 +31,14 @@ const row = (over: Partial<AgentRowProps> = {}): AgentRowProps =>
 
 describe('formatRow', () => {
   test('an unnamed Explore agent: type as name, no duplicate label', () => {
-    expect(strip(formatRow(row(), NOW))).toBe('● Explore 1m5s 42% +20k opus-5-5 Find the retry policy')
+    expect(strip(formatRow(row(), NOW))).toBe('● Explore 1m5s 42% +20k opus-5-6 Find the retry policy')
   })
 
   test('a named agent shows its type, progress summary and effort', () => {
     const out = strip(
       formatRow(row({ name: 'auditor', type: 'code-reviewer', label: 'Reading src/retry.ts', effort: 'high' }), NOW),
     )
-    expect(out).toBe('● auditor [code-reviewer] ·Reading src/retry.ts 1m5s 42% +20k ·high opus-5-5 Find the retry policy')
+    expect(out).toBe('● auditor [code-reviewer] ·Reading src/retry.ts 1m5s 42% +20k ·high opus-5-6 Find the retry policy')
   })
 
   test('general-purpose is not repeated as a type', () => {
@@ -69,16 +69,32 @@ describe('formatRow', () => {
     )
   })
 
+  test('cost shows from one cent, marked when a price is unknown', () => {
+    const out = (cost: AgentRowProps['cost']) => strip(formatRow(row({ cost }), NOW))
+    expect(out({ usd: 0.424 })).toBe('● Explore 1m5s 42% +20k $0.42 opus-5-6 Find the retry policy')
+    expect(out({ usd: 12.5, hasUnknownPrice: true })).toContain(' ~$12.50 ')
+    expect(strip(formatRow(row({ cost: { usd: 0.424 }, effort: 'high' }), NOW))).toContain(' +20k $0.42 ·high opus-5-6 ')
+    expect(out({ usd: 0.009 })).not.toContain('$')
+    expect(out(undefined)).not.toContain('$')
+  })
+
+  test('the effort the last request carried wins over the one set for the agent', () => {
+    const lastRequest = { at: NOW, model: 'claude-opus-5-6', effort: 'medium' } as const
+    expect(strip(formatRow(row({ lastRequest }), NOW))).toContain(' ·medium opus-5-6 ')
+    expect(strip(formatRow(row({ lastRequest, effort: 'max' }), NOW))).toContain(' ·medium opus-5-6 ')
+    expect(strip(formatRow(row({ effort: 'max' }), NOW))).toContain(' ·max opus-5-6 ')
+  })
+
   test('the description gets the room left, and is dropped under 5 columns', () => {
-    // Fixed part "● Explore 1m5s 42% +20k opus-5-5" is 32 columns, plus one space each side.
+    // Fixed part "● Explore 1m5s 42% +20k opus-5-6" is 32 columns, plus one space each side.
     // With no progress summary, label is a copy of description.
     const description = 'abcdefghijklmnopqrstuvwxyz'
     const label = description
-    expect(strip(formatRow(row({ description, label, columns: 45 }), NOW))).toBe('● Explore 1m5s 42% +20k opus-5-5 abcdefghij…')
-    expect(strip(formatRow(row({ description, label, columns: 38 }), NOW))).toBe('● Explore 1m5s 42% +20k opus-5-5')
+    expect(strip(formatRow(row({ description, label, columns: 45 }), NOW))).toBe('● Explore 1m5s 42% +20k opus-5-6 abcdefghij…')
+    expect(strip(formatRow(row({ description, label, columns: 38 }), NOW))).toBe('● Explore 1m5s 42% +20k opus-5-6')
     // A nested row gives two columns to its connector.
     expect(strip(formatRow(row({ description, label, columns: 45, parentId: 'p' }), NOW))).toBe(
-      '● Explore 1m5s 42% +20k opus-5-5 abcdefgh…',
+      '● Explore 1m5s 42% +20k opus-5-6 abcdefgh…',
     )
   })
 
@@ -86,7 +102,7 @@ describe('formatRow', () => {
     const out = formatRow(row({ name: 'x\u001b[31mevil', label: 'line one\nline two\u0007', description: 'd\r\ne' }), NOW)
     // eslint-disable-next-line no-control-regex -- asserts their absence
     expect(out).not.toMatch(/[\n\r\u0007]/)
-    expect(strip(out)).toBe('● x [31mevil [Explore] ·line one line two 1m5s 42% +20k opus-5-5 d e')
+    expect(strip(out)).toBe('● x [31mevil [Explore] ·line one line two 1m5s 42% +20k opus-5-6 d e')
   })
 
   test('elapsed formats seconds, minutes and hours, and skips a future start', () => {
@@ -130,6 +146,44 @@ describe('Tracker', () => {
   })
 })
 
+describe('nesting', () => {
+  const description = 'abcdefghijklmnopqrstuvwxyz'
+  const rowIds = ['a', 'b', 'c']
+  const nested = (id: string, parentId?: string) => row({ id, parentId, rowIds, description, label: description, columns: 45 })
+  const tail = (out: string) => strip(out).split(' ').at(-1)
+
+  test('each level gives two columns to its connector', () => {
+    const t = new Tracker()
+    expect(tail(formatRow(nested('a'), NOW, t))).toBe('abcdefghij…')
+    expect(tail(formatRow(nested('b', 'a'), NOW, t))).toBe('abcdefgh…')
+    expect(tail(formatRow(nested('c', 'b'), NOW, t))).toBe('abcdef…')
+  })
+
+  test('a row counts the agents still at work below it', () => {
+    const t = new Tracker()
+    const draw = (id: string, parentId?: string, status: AgentRowProps['status'] = 'running') =>
+      strip(formatRow(row({ id, parentId, rowIds, status }), NOW, t))
+    draw('a')
+    draw('b', 'a')
+    draw('c', 'b')
+    expect(draw('a')).toMatch(/^● Explore \(\+2\) 1m5s /)
+    expect(draw('b', 'a')).toMatch(/^● Explore \(\+1\) 1m5s /)
+    expect(draw('c', 'b')).toMatch(/^● Explore 1m5s /)
+    draw('c', 'b', 'completed')
+    expect(draw('a')).toMatch(/^● Explore \(\+1\) /)
+    draw('b', 'a', 'completed')
+    expect(draw('a')).toMatch(/^● Explore 1m5s /)
+  })
+
+  test('a parent cycle ends, and a row does not count itself', () => {
+    const t = new Tracker()
+    formatRow(nested('a', 'b'), NOW, t)
+    const out = strip(formatRow(nested('b', 'a'), NOW, t))
+    expect(out).toContain(' (+1) ')
+    expect(t.depth(nested('b', 'a'))).toBe(1)
+  })
+})
+
 describe('the AgentRow hook', () => {
   const MOUNT = { plugin: 'subagent-rows', component: 'AgentRow' } as const
 
@@ -148,7 +202,7 @@ describe('the AgentRow hook', () => {
     mock.clock(on, { now: NOW })
     const bodies = capture(on)
     const ui = await $.ui.mount({ ...MOUNT, surface: 'terminal', props: row({ name: 'auditor' }) })
-    expect(bodies.map(b => strip(b ?? ''))).toEqual(['● auditor [Explore] 1m5s 42% +20k opus-5-5 Find the retry policy'])
+    expect(bodies.map(b => strip(b ?? ''))).toEqual(['● auditor [Explore] 1m5s 42% +20k opus-5-6 Find the retry policy'])
     expect(await ui.drawn()).toMatchObject({ type: 'engine' })
     await ui.unmount()
   })

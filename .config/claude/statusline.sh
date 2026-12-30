@@ -16,7 +16,6 @@ eval "$(jq -r '
   (($u.input_tokens // 0) + ($u.cache_read_input_tokens // 0)
      + ($u.cache_creation_input_tokens // 0)) as $prompt_tokens |
   @sh "MODEL=\(.model.display_name // "")",
-  @sh "MODEL_ID=\(.model.id // "")",
   @sh "FAST_MODE=\(.fast_mode // false)",
   @sh "THINKING=\(.thinking.enabled // false)",
   @sh "PROMPT_TOTAL=\($prompt_tokens)",
@@ -84,13 +83,13 @@ RESET=$'\033[0m'
 # Glyphs in one block. Nerd Font PUA by default; STATUSLINE_GLYPHS=unicode
 # falls back to East Asian Width Neutral glyphs from the same font.
 if [[ ${STATUSLINE_GLYPHS:-nerd} == nerd ]]; then
-  # bolt, clone, robot, lightbulb, home, git-branch, pr-draft, refresh,
+  # bolt, robot, lightbulb, home, git-branch, pr-draft, refresh,
   # hourglass-half, upload.
-  G_THINK=$'\uf0e7' G_ARN=$'\uf24d' G_AGENT=$'\uebb1' G_STYLE=$'\uf0eb'
+  G_THINK=$'\uf0e7' G_AGENT=$'\uebb1' G_STYLE=$'\uf0eb'
   G_PROJ=$'\uf015' G_WT=$'\uf418' G_PR_DRAFT=$'\uebaa' G_MISS=$'\ueb37'
   G_TIMER=$'\uf252' G_RECACHE=$'\uf093'
 else
-  G_THINK='⚡' G_ARN='◫' G_AGENT='✶' G_STYLE='◆'
+  G_THINK='⚡' G_AGENT='✶' G_STYLE='◆'
   G_PROJ='⌂' G_WT='↪' G_PR_DRAFT='◔' G_MISS='✕'
   G_TIMER='◷' G_RECACHE='⇡'
 fi
@@ -182,11 +181,6 @@ MODEL_DISPLAY="${CYAN}[${MODEL}"
 [[ ${THINKING} == true ]] && MODEL_DISPLAY+=" · ${G_THINK}thk"
 [[ ${FAST_MODE} == true ]] && MODEL_DISPLAY+=" · fast"
 MODEL_DISPLAY+="]${RESET}"
-
-# Confirms the session bills through a MAP-attributed profile (bedrock-app mode).
-if [[ ${MODEL_ID} == *application-inference-profile/* ]]; then
-  MODEL_DISPLAY+=" ${DIM}${G_ARN}${MODEL_ID##*/}${RESET}"
-fi
 
 SESSION_LABEL=""
 [[ -n ${SESSION_DISPLAY} ]] && SESSION_LABEL=" ${DIM}‹${SESSION_DISPLAY}›${RESET}"

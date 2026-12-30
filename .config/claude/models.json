@@ -1,129 +1,73 @@
 {
   "$comment": [
-    "Model table for the bedrock and bedrock-app profiles managed by claude_switch.",
+    "Model table for the bedrock profile managed by claude_switch.",
     "",
-    "id              Anthropic model ID; the modelOverrides key. Dated IDs keep their suffix.",
-    "family          Maps to ANTHROPIC_DEFAULT_<FAMILY>_MODEL: opus|sonnet|haiku|fable.",
-    "rank            Lowest rank in a family wins that family's alias pin.",
-    "bedrock         System-defined inference profile ID used by `bedrock` mode.",
-    "foundationModel Join key matching a discovered application inference profile.",
-    "capabilities    ANTHROPIC_DEFAULT_<FAMILY>_MODEL_SUPPORTED_CAPABILITIES. Setting it",
-    "                DISABLES anything not listed. Valid tokens: effort, xhigh_effort,",
-    "                max_effort, thinking, adaptive_thinking, interleaved_thinking.",
+    "id        Anthropic model ID; the modelOverrides key.",
+    "family    Maps to ANTHROPIC_DEFAULT_<FAMILY>_MODEL: opus|sonnet|haiku|fable.",
+    "rank      Lowest rank in a family wins that family's alias pin; Opus rank 2 is the",
+    "          first fallback.",
+    "bedrock   System-defined inference profile ID.",
     "",
-    "Only the four family pins can carry capabilities, so in bedrock-app mode the older",
-    "versions reached through modelOverrides fall back to Claude Code's own detection,",
-    "which cannot read an opaque profile ARN. Use `bedrock` mode for those.",
+    "Pins carry no [1m] suffix. Every model here is natively 1M on Bedrock (since 2.1.287);",
+    "the suffix would only add the context-1m beta header.",
     "",
-    "Pins carry no [1m] suffix. Since 2.1.287 every model here except Sonnet 4.6 is",
-    "natively 1M on Bedrock, an application profile ARN included when modelOverrides",
-    "maps it; the suffix would only add the context-1m beta header. Sonnet 4.6 runs at",
-    "200K, which is moot while it is not its family's rank 1."
+    "Opus 5.6 and the Fable models run only while the account's Bedrock data retention",
+    "mode is aws_review, set per region."
   ],
   "models": [
     {
-      "id": "claude-opus-5-5",
+      "id": "claude-opus-5-6",
       "family": "opus",
       "rank": 1,
-      "bedrock": "global.anthropic.claude-opus-5-5",
-      "foundationModel": "anthropic.claude-opus-5-5",
-      "capabilities": "effort,xhigh_effort,max_effort,thinking,adaptive_thinking,interleaved_thinking"
+      "bedrock": "global.anthropic.claude-opus-5-6"
+    },
+    {
+      "id": "claude-opus-5-5",
+      "family": "opus",
+      "rank": 2,
+      "bedrock": "global.anthropic.claude-opus-5-5"
     },
     {
       "id": "claude-opus-5",
       "family": "opus",
-      "rank": 2,
-      "bedrock": "global.anthropic.claude-opus-5",
-      "foundationModel": "anthropic.claude-opus-5",
-      "capabilities": "effort,xhigh_effort,max_effort,thinking,adaptive_thinking,interleaved_thinking"
-    },
-    {
-      "id": "claude-opus-4-8",
-      "family": "opus",
       "rank": 3,
-      "bedrock": "global.anthropic.claude-opus-4-8",
-      "foundationModel": "anthropic.claude-opus-4-8",
-      "capabilities": "effort,xhigh_effort,max_effort,thinking,adaptive_thinking,interleaved_thinking"
+      "bedrock": "global.anthropic.claude-opus-5"
     },
     {
-      "id": "claude-opus-4-7",
-      "family": "opus",
-      "rank": 4,
-      "bedrock": "global.anthropic.claude-opus-4-7",
-      "foundationModel": "anthropic.claude-opus-4-7",
-      "capabilities": "effort,xhigh_effort,max_effort,thinking,adaptive_thinking,interleaved_thinking"
+      "id": "claude-sonnet-5-6",
+      "family": "sonnet",
+      "rank": 1,
+      "bedrock": "global.anthropic.claude-sonnet-5-6"
     },
     {
       "id": "claude-sonnet-5-5",
       "family": "sonnet",
-      "rank": 1,
-      "bedrock": "global.anthropic.claude-sonnet-5-5",
-      "foundationModel": "anthropic.claude-sonnet-5-5",
-      "capabilities": "effort,xhigh_effort,max_effort,thinking,adaptive_thinking,interleaved_thinking"
+      "rank": 2,
+      "bedrock": "global.anthropic.claude-sonnet-5-5"
     },
     {
       "id": "claude-sonnet-5",
       "family": "sonnet",
-      "rank": 2,
-      "bedrock": "global.anthropic.claude-sonnet-5",
-      "foundationModel": "anthropic.claude-sonnet-5",
-      "capabilities": "effort,xhigh_effort,max_effort,thinking,adaptive_thinking,interleaved_thinking"
-    },
-    {
-      "id": "claude-sonnet-4-6",
-      "family": "sonnet",
       "rank": 3,
-      "bedrock": "global.anthropic.claude-sonnet-4-6",
-      "foundationModel": "anthropic.claude-sonnet-4-6",
-      "capabilities": "effort,max_effort,thinking,adaptive_thinking,interleaved_thinking"
-    },
-    {
-      "id": "claude-sonnet-4-5-20250929",
-      "family": "sonnet",
-      "rank": 4,
-      "bedrock": "global.anthropic.claude-sonnet-4-5-20250929-v1:0",
-      "foundationModel": "anthropic.claude-sonnet-4-5-20250929-v1:0",
-      "capabilities": "thinking,interleaved_thinking"
+      "bedrock": "global.anthropic.claude-sonnet-5"
     },
     {
       "id": "claude-haiku-5-5",
       "family": "haiku",
       "rank": 1,
-      "bedrock": "global.anthropic.claude-haiku-5-5",
-      "foundationModel": "anthropic.claude-haiku-5-5",
-      "capabilities": "effort,xhigh_effort,max_effort,thinking,adaptive_thinking,interleaved_thinking"
-    },
-    {
-      "id": "claude-haiku-4-5-20251001",
-      "family": "haiku",
-      "rank": 2,
-      "bedrock": "global.anthropic.claude-haiku-4-5-20251001-v1:0",
-      "foundationModel": "anthropic.claude-haiku-4-5-20251001-v1:0",
-      "capabilities": "thinking"
+      "bedrock": "global.anthropic.claude-haiku-5-5"
     },
     {
       "id": "claude-fable-5-2",
       "family": "fable",
       "rank": 1,
-      "bedrock": "global.anthropic.claude-fable-5-2",
-      "foundationModel": "anthropic.claude-fable-5-2",
-      "capabilities": "effort,xhigh_effort,max_effort,thinking,adaptive_thinking,interleaved_thinking"
+      "bedrock": "global.anthropic.claude-fable-5-2"
     },
     {
       "id": "claude-fable-5-1",
       "family": "fable",
       "rank": 2,
-      "bedrock": "global.anthropic.claude-fable-5-1",
-      "foundationModel": "anthropic.claude-fable-5-1",
-      "capabilities": "effort,xhigh_effort,max_effort,thinking,adaptive_thinking,interleaved_thinking"
-    },
-    {
-      "id": "claude-fable-5",
-      "family": "fable",
-      "rank": 3,
-      "bedrock": "global.anthropic.claude-fable-5",
-      "foundationModel": "anthropic.claude-fable-5",
-      "capabilities": "effort,xhigh_effort,max_effort,thinking,adaptive_thinking,interleaved_thinking"
+      "bedrock": "global.anthropic.claude-fable-5-1"
     }
   ]
 }
