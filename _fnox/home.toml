@@ -1,31 +1,13 @@
-# fnox secrets for everything under $HOME. This is the author's file: it reads
-# from the author's 1Password account and vault.
-#
-# It is opt-in. Set SECRETS_FNOX_CONFIG in dotfriedrice-config to this file, or
-# to your own copy with your own provider and secrets. The install script then
-# links it to ~/.config/fnox.toml, which fnox finds from any directory under
-# $HOME. The file is only ever loaded through that link: _fnox/ is not a name
-# fnox looks for, so inside this repo it doesn't load a second time, closer
-# than the cache, and make fnox call 1Password.
-#
-# This repo is public: only 1Password references go here, never values or
-# ciphertext. Values live in the "dotfriedrice" vault. Every machine keeps an
-# encrypted copy in ~/.config/fnox.local.toml (made by `fnox-sync`, see
-# .config/zsh/.aliases), so reading a secret never calls 1Password. Run
-# fnox-sync after you change a value in 1Password or edit this file.
-#
-# env = "exec" keeps a secret out of the interactive shell and everything it
-# starts, editors and AI agents included. Ask for it when you need it:
-#   fnox exec --only 'MONGODB_ATLAS_*' -- atlas ...
-#
-# Keep settings per secret: top-level `env` or `if_missing` would apply to every
-# project config under $HOME too.
+# Public repo: only 1Password references here, never values. Setup is in README.md.
+# Run fnox-sync after editing this file or changing a value in 1Password.
 
 [providers.dotfriedrice]
 type = "1password"
 account = "my.1password.com"
 vault = "dotfriedrice"
 
+# env = "exec" keeps a secret out of the shell: fnox exec --only 'NEXUS_*' -- <command>
+# Set it per secret: at top level it would apply to every project under $HOME.
 [secrets]
 GITHUB_TOKEN = { provider = "dotfriedrice", value = "GitHub/credential", env = "exec", description = "GitHub personal access token" }
 

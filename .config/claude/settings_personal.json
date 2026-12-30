@@ -8,7 +8,8 @@
     "DISABLE_FEEDBACK_COMMAND": "1",
     "DISABLE_UPDATES": "1",
     "DO_NOT_TRACK": "1",
-    "FORCE_AUTOUPDATE_PLUGINS": "1"
+    "FORCE_AUTOUPDATE_PLUGINS": "1",
+    "HK_QUIET": "1"
   },
   "attribution": {
     "commit": "",
@@ -26,6 +27,9 @@
     "terraform",
     "terragrunt-docs"
   ],
+  "skillOverrides": {
+    "mise": "off"
+  },
   "deniedMcpServers": [
     {
       "serverName": "plugin:aws-core:aws-mcp"
@@ -46,7 +50,8 @@
     "frontend-design@claude-plugins-official": true,
     "aws-core@claude-plugins-official": true,
     "aws-data-analytics@claude-plugins-official": true,
-    "obsidian@obsidian-skills": true
+    "obsidian@obsidian-skills": true,
+    "mise@mise": true
   },
   "extraKnownMarketplaces": {
     "anthropic-agent-skills": {
@@ -60,6 +65,12 @@
         "source": "github",
         "repo": "obsidianmd/obsidian-skills",
         "ref": "1.2.4"
+      }
+    },
+    "mise": {
+      "source": {
+        "source": "url",
+        "url": "https://mise.jdx.dev/claude-code/marketplace.json"
       }
     }
   },

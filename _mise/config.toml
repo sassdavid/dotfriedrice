@@ -10,8 +10,7 @@ use_versions_host = false
 minimum_release_age = "0s"
 
 [settings.url_replacements]
-# archive.apache.org throttles automated clients (10-60s/request, refused connections).
-# Maven Central serves byte-identical files (same sha512/sha256) from a CDN.
+# archive.apache.org throttles hard; Maven Central has the same files (equal checksums).
 'regex:^https://archive\.apache\.org/dist/maven/maven-3/([^/]+)/binaries/(.+)$' = "https://repo.maven.apache.org/maven2/org/apache/maven/apache-maven/$1/$2"
 'regex:^https://archive\.apache\.org/dist/groovy/?$' = "https://repo.maven.apache.org/maven2/org/apache/groovy/groovy-binary/"
 'regex:^https://archive\.apache\.org/dist/groovy/([^/]+)/distribution/apache-groovy-binary-([^/]+)\.zip$' = "https://repo.maven.apache.org/maven2/org/apache/groovy/groovy-binary/$1/groovy-binary-$2.zip"
@@ -31,24 +30,28 @@ run_auto_install = false
 [settings.self_update]
 minimum_release_age = "0s"
 
-# With experimental on, mise completes registry tools that declare a completion
-# command with a stub that asks mise for the script on every <Tab> (~18ms, ~40ms
-# for uv), and the stub replaces the one _dfr_comp caches in .zshrc, which zsh
-# loads once per shell. Each command _dfr_comp caches is turned off here, the
-# Debian-only ones in conf.d/debian.toml. After a mise upgrade, list what it
-# registers: mise hook-env -s zsh --force | grep '^#compdef'
+# Keep the links to the tools' agent skills in ~/.claude/skills on the current version.
+[settings.skills]
+auto_sync = true
+global_dirs = [".claude/skills"]
+prune = true
+
+# Cached by _dfr_comp in .zshrc; mise's own stubs are slower (~18-40ms per <Tab>).
+# After a mise upgrade, list new ones: mise hook-env -s zsh --force | grep '^#compdef'
 [completions]
 argocd = false
 cosign = false
 gh = false
 golangci-lint = false
 helm = false
+hyperfine = false
 k9s = false
 kubectl = false
 ruff = false
 ty = false
 uv = false
 uvx = false
+zoxide = false
 
 [tools]
 "github:sassdavid/relgap" = "latest"
@@ -98,10 +101,8 @@ zoxide = "latest"
 
 [tools."http:kafka"]
 version = "latest"
-# closer.lua sends current releases to the dlcdn.apache.org CDN (~1.5s for the
-# tarball) and archived ones to archive.apache.org, which throttles hard, so the
-# locked URL keeps working after a release leaves the CDN. Checksums and the
-# version list stay on the archive: closer.lua sends archived .sha512 files to dlcdn (404).
+# closer.lua picks the fast CDN, or the archive for old releases. It 404s on archived
+# .sha512 files, so checksums and the version list use the archive directly.
 url = "https://www.apache.org/dyn/closer.lua/kafka/{{ version }}/kafka_2.13-{{ version }}.tgz?action=download"
 checksum_url = "https://archive.apache.org/dist/kafka/{{ version }}/kafka_2.13-{{ version }}.tgz.sha512"
 checksum_expr = '"sha512:" + lower(replace(replace(replace(split(body, ":")[1], " ", ""), "\n", ""), "\r", ""))'
@@ -135,8 +136,7 @@ windows-x64 = { url = "https://github.com/deviceinsight/kafkactl-plugins/release
 version = "latest"
 version_prefix = "v"
 
-# release.json lists only the current release: re-checksumming an older locked
-# version fails ("could not resolve the configured checksum"), so lock with --bump.
+# release.json lists only the current release, so lock with --bump.
 [tools."http:mongodb-database-tools"]
 version = "latest"
 url = 'https://fastdl.mongodb.org/tools/db/mongodb-database-tools-{{ os(linux="ubuntu2404") }}-{{ arch(x64="x86_64") }}-{{ version }}.{{ os(macos="zip", linux="tgz", windows="zip") }}'
