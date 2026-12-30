@@ -678,7 +678,8 @@ _install_packages_arch() {
 }
 
 _install_packages_debian() {
-  if [ "${OS_DISTRO_ORIGINAL}" = "ubuntu" ] || [[ "${OS_DISTRO_LIKE}" =~ "ubuntu" ]]; then
+  # Ubuntu and everything based on it, such as Mint and Pop!_OS.
+  if grep -q "^UBUNTU_CODENAME=" /etc/os-release; then
     sudo apt-get update
     sudo apt-get install -y software-properties-common
     sudo add-apt-repository -y ppa:git-core/ppa
@@ -1554,19 +1555,19 @@ install_configs() {
     _config_install_display "Configs (Arch)" "${config_install_arch[@]}"
   fi
 
-  # OS_DISTRO is the normalised value ("debian" for every Debian/Ubuntu
-  # derivative), OS_DISTRO_LIKE is the raw ID_LIKE and can be "ubuntu" on Mint
-  # or Pop!_OS. Match what _install_packages_debian uses.
   if [ "${OS_DISTRO}" == "debian" ]; then
     _config_install_display "Configs (Debian)" "${config_install_debian[@]}"
   fi
 
   # Nested helper function.
   _activate_configs() {
-    # Avoid using ln -T flag since it doesn't exist on macOS. We're being
-    # extra careful here to only delete symlinks if they exist. Technically
-    # rm -f would work but that could delete real files potentially.
-    [ -L "${XDG_CONFIG_HOME}/nvim" ] && rm "${XDG_CONFIG_HOME}/nvim"
+    # When the Neovim link is configured, it avoids -T since that doesn't
+    # exist on macOS, so we always delete and re-link it. This prevents a
+    # nested symlink if the directory already exists.
+    #
+    # It's safe to nuke at this point because users already received a big
+    # warning about their files being deleted when they opt-in to overwrite.
+    rm -rf "${XDG_CONFIG_HOME}/nvim"
 
     _config_install "${config_install[@]}"
 
@@ -2671,37 +2672,47 @@ set_theme() {
   # Only detect the env if we have to.
   [ -z "${OS_DISTRO:-}" ] && detect_env
 
-  ln -fns "${DOTFRIEDRICE_PATH}/_themes/${theme}/bat.tmTheme" "${XDG_CONFIG_HOME}/bat/themes/theme.tmTheme"
+  # Only create symlinks when a specific tool is installed.
+  _theme_link() {
+    local src="${1}"
+    local dest="${2}"
+
+    if [ -d "$(dirname "${dest}")" ]; then
+      ln -fns "${src}" "${dest}"
+    fi
+  }
+
+  _theme_link "${DOTFRIEDRICE_PATH}/_themes/${theme}/bat.tmTheme" "${XDG_CONFIG_HOME}/bat/themes/theme.tmTheme"
   # Custom themes only load from bat's binary cache, so rebuild it every time.
   mise x bat -- bat cache --build >/dev/null
-  ln -fns "${DOTFRIEDRICE_PATH}/_themes/${theme}/btop.theme" "${XDG_CONFIG_HOME}/btop/themes/theme.theme"
-  ln -fns "${DOTFRIEDRICE_PATH}/_themes/${theme}/eza.yml" "${XDG_CONFIG_HOME}/eza/theme.yml"
-  ln -fns "${DOTFRIEDRICE_PATH}/_themes/${theme}/fzf.sh" "${XDG_CONFIG_HOME}/fzf/theme.sh"
-  ln -fns "${DOTFRIEDRICE_PATH}/_themes/${theme}/ghostty" "${XDG_CONFIG_HOME}/ghostty/theme"
-  ln -fns "${DOTFRIEDRICE_PATH}/_themes/${theme}/k9s.yaml" "${XDG_CONFIG_HOME}/k9s/skins/theme.yaml"
-  ln -fns "${DOTFRIEDRICE_PATH}/_themes/${theme}/nvim.lua" "${XDG_CONFIG_HOME}/nvim/lua/plugins/theme.lua"
-  ln -fns "${DOTFRIEDRICE_PATH}/_themes/${theme}/tmux.conf" "${XDG_CONFIG_HOME}/tmux/theme.conf"
+  _theme_link "${DOTFRIEDRICE_PATH}/_themes/${theme}/btop.theme" "${XDG_CONFIG_HOME}/btop/themes/theme.theme"
+  _theme_link "${DOTFRIEDRICE_PATH}/_themes/${theme}/eza.yml" "${XDG_CONFIG_HOME}/eza/theme.yml"
+  _theme_link "${DOTFRIEDRICE_PATH}/_themes/${theme}/fzf.sh" "${XDG_CONFIG_HOME}/fzf/theme.sh"
+  _theme_link "${DOTFRIEDRICE_PATH}/_themes/${theme}/ghostty" "${XDG_CONFIG_HOME}/ghostty/theme"
+  _theme_link "${DOTFRIEDRICE_PATH}/_themes/${theme}/k9s.yaml" "${XDG_CONFIG_HOME}/k9s/skins/theme.yaml"
+  _theme_link "${DOTFRIEDRICE_PATH}/_themes/${theme}/nvim.lua" "${XDG_CONFIG_HOME}/nvim/lua/plugins/theme.lua"
+  _theme_link "${DOTFRIEDRICE_PATH}/_themes/${theme}/tmux.conf" "${XDG_CONFIG_HOME}/tmux/theme.conf"
 
   if [ "${GUI_ENABLED}" == "1" ]; then
-    ln -fns "${DOTFRIEDRICE_PATH}/_themes/${theme}/_theme.json" "${XDG_CONFIG_HOME}/wallpaper/theme.json"
-    ln -fns "${DOTFRIEDRICE_PATH}/_themes/${theme}/mako" "${XDG_CONFIG_HOME}/mako/theme"
-    ln -fns "${DOTFRIEDRICE_PATH}/_themes/${theme}/niri.kdl" "${XDG_CONFIG_HOME}/niri/theme.kdl"
-    ln -fns "${DOTFRIEDRICE_PATH}/_themes/${theme}/swaylock" "${XDG_CONFIG_HOME}/swaylock/config"
-    ln -fns "${DOTFRIEDRICE_PATH}/_themes/${theme}/walker.css" "${XDG_CONFIG_HOME}/walker/themes/base/theme.css"
-    ln -fns "${DOTFRIEDRICE_PATH}/_themes/${theme}/waybar.css" "${XDG_CONFIG_HOME}/waybar/theme.css"
-    ln -fns "${DOTFRIEDRICE_PATH}/_themes/${theme}/zathurarc" "${XDG_CONFIG_HOME}/zathura/themerc"
+    _theme_link "${DOTFRIEDRICE_PATH}/_themes/${theme}/_theme.json" "${XDG_CONFIG_HOME}/wallpaper/theme.json"
+    _theme_link "${DOTFRIEDRICE_PATH}/_themes/${theme}/mako" "${XDG_CONFIG_HOME}/mako/theme"
+    _theme_link "${DOTFRIEDRICE_PATH}/_themes/${theme}/niri.kdl" "${XDG_CONFIG_HOME}/niri/theme.kdl"
+    _theme_link "${DOTFRIEDRICE_PATH}/_themes/${theme}/swaylock" "${XDG_CONFIG_HOME}/swaylock/config"
+    _theme_link "${DOTFRIEDRICE_PATH}/_themes/${theme}/walker.css" "${XDG_CONFIG_HOME}/walker/themes/base/theme.css"
+    _theme_link "${DOTFRIEDRICE_PATH}/_themes/${theme}/waybar.css" "${XDG_CONFIG_HOME}/waybar/theme.css"
+    _theme_link "${DOTFRIEDRICE_PATH}/_themes/${theme}/zathurarc" "${XDG_CONFIG_HOME}/zathura/themerc"
 
     local gtk_theme_path="${XDG_DATA_HOME}/themes/${theme}"
 
     if [ -d "${gtk_theme_path}" ]; then
-      ln -fns "${gtk_theme_path}/gtk-4.0/assets" "${XDG_CONFIG_HOME}/gtk-4.0/assets"
-      ln -fns "${gtk_theme_path}/gtk-4.0/gtk.css" "${XDG_CONFIG_HOME}/gtk-4.0/gtk.css"
+      _theme_link "${gtk_theme_path}/gtk-4.0/assets" "${XDG_CONFIG_HOME}/gtk-4.0/assets"
+      _theme_link "${gtk_theme_path}/gtk-4.0/gtk.css" "${XDG_CONFIG_HOME}/gtk-4.0/gtk.css"
 
       local gtk_theme_settings_path="${DOTFRIEDRICE_PATH}/_themes/${theme}/gtk.ini"
 
       if [ -f "${gtk_theme_settings_path}" ]; then
-        ln -fns "${gtk_theme_settings_path}" "${XDG_CONFIG_HOME}/gtk-3.0/settings.ini"
-        ln -fns "${gtk_theme_settings_path}" "${XDG_CONFIG_HOME}/gtk-4.0/settings.ini"
+        _theme_link "${gtk_theme_settings_path}" "${XDG_CONFIG_HOME}/gtk-3.0/settings.ini"
+        _theme_link "${gtk_theme_settings_path}" "${XDG_CONFIG_HOME}/gtk-4.0/settings.ini"
       fi
 
       # This command works as a source of truth for GTK-3 and GTK-4 apps.
