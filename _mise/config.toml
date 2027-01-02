@@ -56,6 +56,7 @@ uvx = false
 zoxide = false
 
 [tools]
+"aqua:owenlamont/ryl" = "latest"
 "github:sassdavid/relgap" = "latest"
 "github:sassdavid/tfcensus" = "latest"
 1password-cli = "latest"
@@ -99,7 +100,6 @@ tflint = "latest"
 ty = "latest"
 usage = { version = "latest", workflow = "publish-cli.yml" }
 uv = "latest"
-yamllint = "latest"
 zoxide = "latest"
 
 [tools."http:kafka"]

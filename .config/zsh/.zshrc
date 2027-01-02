@@ -327,6 +327,7 @@ if [[ -t 0 ]]; then
   _dfr_comp --bash pkl shell-completion zsh
   _dfr_comp relgap completion zsh
   _dfr_comp ruff generate-shell-completion zsh
+  _dfr_comp ryl --generate-completions zsh
   _dfr_comp terraform-docs completion zsh
   _dfr_comp terraform-mcp-server completion zsh
   _dfr_comp tfcensus completion zsh
