@@ -1,0 +1,322 @@
+#!/usr/bin/env -S usage bash
+# Requires: usage CLI  https://github.com/jdx/usage
+#   Install: mise use -g usage   |   cargo install usage-cli
+# shellcheck shell=bash
+
+#USAGE name "awsp"
+#USAGE bin "awsp"
+#USAGE about "Pick the AWS profile and region of this shell."
+#USAGE long_about "Sets AWS_PROFILE and AWS_REGION, and removes exported static keys: the AWS CLI and SDKs prefer those over AWS_PROFILE without a word. The zsh function of the same name (.config/zsh/.aliases) sets the variables, a script can't change the shell that runs it.\n\nLogs in when the SSO session of the profile is over.\n\nInside a Terragrunt repository the list holds the profiles of its account.hcl files, --all shows every profile.\n\nThe regions of a profile come from its region setting in ~/.aws/config and from ~/.config/awsp/regions.conf, which awsp fills by itself: it asks for the region of a new profile once. AWSP_CONFIG overrides the location.\n\nRequires bash >= 5.0 and aws-cli v2, plus fzf for the list."
+#USAGE unknown_flags "error"
+#USAGE arg "[profile]" help="Profile name, '.' for the current Terragrunt directory, '-' for the previous choice, or 'off' to clear it. Without it an fzf list opens"
+#USAGE arg "[region]" help="Region, needed only when the profile has none or several"
+#USAGE flag "-a --all" help="List every profile, also inside a Terragrunt repository"
+#USAGE flag "-n --no-browser" help="Print the SSO login URL instead of opening a browser (always the case in WSL 2)"
+#USAGE flag "-l --list" conflicts="profile" help="List profiles, regions and accounts"
+#USAGE flag "--remember" hide=#true help="Only save <region> as a region of <profile>, for eks_context_manager" {
+#USAGE   requires "profile" "region"
+#USAGE }
+#USAGE complete "profile" descriptions=#true run="printf '%s\\n' 'off:Clear the profile, the region and static keys' '.:The current Terragrunt directory'; awsp --list --all 2>/dev/null | cut -d' ' -f1 | uniq"
+#USAGE complete "region" run="awsp --list --all 2>/dev/null | awk '$2 != \"-\" {print $2}' | sort -u"
+#USAGE example "awsp" header="Pick from the list"
+#USAGE example "awsp acme-dev" header="Use a profile in its usual region"
+#USAGE example "awsp acme-dev eu-west-1" header="Use a profile in another region"
+#USAGE example "awsp ." header="Use the profile and region of the current Terragrunt directory"
+#USAGE example "awsp -" header="Go back to the previous choice"
+#USAGE example "awsp off" header="Clear the profile, the region and static keys"
+
+set -o errexit
+set -o pipefail
+set -o nounset
+# Without this, errexit does not apply inside $( ).
+shopt -s inherit_errexit nullglob
+
+if ((BASH_VERSINFO[0] < 5)); then
+  printf 'awsp: requires bash >= 5.0, found %s\n' "${BASH_VERSION}" >&2
+  exit 1
+fi
+
+readonly CONFIG_FILE="${AWSP_CONFIG:-${XDG_CONFIG_HOME:-${HOME}/.config}/awsp/regions.conf}"
+readonly PROD_PATTERN='(^|-)prod[0-9]*(-|$)'
+readonly STATIC_KEYS="AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_SESSION_TOKEN AWS_SECURITY_TOKEN"
+
+PROFILES=()
+declare -A REGIONS=() SESSIONS=() START_URLS=() ROLES=() ACCOUNTS=()
+
+if [[ -t 2 && -z "${NO_COLOR:-}" ]]; then
+  readonly C_GREEN=$'\033[0;32m' C_RED=$'\033[0;31m' C_YELLOW=$'\033[1;33m' C_RESET=$'\033[0m'
+else
+  readonly C_GREEN="" C_RED="" C_YELLOW="" C_RESET=""
+fi
+
+log_info() { printf '%s[INFO]%s %s\n' "${C_GREEN}" "${C_RESET}" "${1}" >&2; }
+log_warn() { printf '%s[WARN]%s %s\n' "${C_YELLOW}" "${C_RESET}" "${1}" >&2; }
+log_error() { printf '%s[ERROR]%s %s\n' "${C_RED}" "${C_RESET}" "${1}" >&2; }
+
+die() {
+  log_error "${1}"
+  exit 1
+}
+
+# Hand a line of shell code to the zsh function that runs this script.
+tell_shell() {
+  if [[ -n "${DFR_ENV_FD:-}" ]]; then
+    printf '%s\n' "${1}" >&"${DFR_ENV_FD}"
+  else
+    log_warn "This shell isn't changed, run: ${1}"
+  fi
+}
+
+add_region() {
+  [[ " ${REGIONS[${1}]:-} " == *" ${2} "* ]] || REGIONS["${1}"]="${REGIONS[${1}]:-}${REGIONS[${1}]:+ }${2}"
+}
+
+# Reads the files itself: `aws configure list-profiles` takes ~200ms.
+load_profiles() {
+  local line kind="" name="" key value profile
+  local -a regions
+
+  if [[ -r "${CONFIG_FILE}" ]]; then
+    while read -r profile line || [[ -n "${profile}" ]]; do
+      [[ -z "${profile}" || "${profile}" == "#"* ]] && continue
+      read -ra regions <<<"${line}"
+      for value in "${regions[@]}"; do add_region "${profile}" "${value}"; done
+    done <"${CONFIG_FILE}"
+  fi
+
+  local config="${AWS_CONFIG_FILE:-${HOME}/.aws/config}"
+  [[ -r "${config}" ]] || die "AWS config not found: ${config}"
+  while IFS= read -r line || [[ -n "${line}" ]]; do
+    if [[ "${line}" =~ ^\[(profile|sso-session)[[:space:]]+([^]]+)\] ]]; then
+      kind="${BASH_REMATCH[1]}" name="${BASH_REMATCH[2]}"
+      [[ "${kind}" == "profile" ]] && PROFILES+=("${name}")
+    elif [[ "${line}" == "[default]"* ]]; then
+      kind="profile" name="default"
+      PROFILES+=("${name}")
+    elif [[ "${line}" == "["* ]]; then
+      kind=""
+    elif [[ -n "${kind}" && "${line}" =~ ^([a-z_]+)[[:space:]]*=[[:space:]]*(.*[^[:space:]]) ]]; then
+      key="${BASH_REMATCH[1]}" value="${BASH_REMATCH[2]}"
+      case "${kind}.${key}" in
+      profile.region) add_region "${name}" "${value}" ;;
+      profile.sso_session) SESSIONS["${name}"]="${value}" ;;
+      profile.sso_account_id) ACCOUNTS["${name}"]="${value}" ;;
+      profile.sso_role_name) ROLES["${name}"]="${value}" ;;
+      sso-session.sso_start_url) START_URLS["${name}"]="${value}" ;;
+      *) ;;
+      esac
+    fi
+  done <"${config}"
+
+  local credentials="${AWS_SHARED_CREDENTIALS_FILE:-${HOME}/.aws/credentials}"
+  [[ -r "${credentials}" ]] || return 0
+  while IFS= read -r line || [[ -n "${line}" ]]; do
+    [[ "${line}" =~ ^\[([^]]+)\] ]] || continue
+    is_profile "${BASH_REMATCH[1]}" || PROFILES+=("${BASH_REMATCH[1]}")
+  done <"${credentials}"
+}
+
+is_profile() {
+  local profile
+  for profile in "${PROFILES[@]}"; do [[ "${profile}" == "${1}" ]] && return 0; done
+  return 1
+}
+
+# Keep only the profiles that the account.hcl files of the current repository name.
+limit_to_repository() {
+  local dir="${PWD}" file line
+  local -a found=()
+
+  while [[ -n "${dir}" && ! -e "${dir}/.git" ]]; do dir="${dir%/*}"; done
+  [[ -n "${dir}" ]] || return 0
+
+  for file in "${dir}"/*/account.hcl "${dir}"/*/*/account.hcl; do
+    while IFS= read -r line || [[ -n "${line}" ]]; do
+      [[ "${line}" =~ ^[[:space:]]*aws_profile[[:space:]]*=[[:space:]]*\"([^\"]+)\" ]] || continue
+      is_profile "${BASH_REMATCH[1]}" && found+=("${BASH_REMATCH[1]}")
+    done <"${file}"
+  done
+  ((${#found[@]} == 0)) || PROFILES=("${found[@]}")
+}
+
+# One line per profile and region, "-" when the region isn't known.
+print_choices() {
+  local profile region color reset
+  local -a sorted
+  mapfile -t sorted < <(printf '%s\n' "${PROFILES[@]}" | LC_ALL=C sort -u)
+  for profile in "${sorted[@]}"; do
+    color="" reset=""
+    if [[ -n "${COLOR_LIST:-}" && "${profile}" =~ ${PROD_PATTERN} ]]; then
+      color=$'\033[31m' reset=$'\033[0m'
+    fi
+    # Split on purpose, regions hold no spaces.
+    # shellcheck disable=SC2086
+    for region in ${REGIONS[${profile}]:--}; do
+      printf '%s%-34s %-16s %-14s %s%s\n' "${color}" "${profile}" "${region}" \
+        "${ACCOUNTS[${profile}]:--}" "${ROLES[${profile}]:-}" "${reset}"
+    done
+  done
+}
+
+# Separate from pick, which runs in a command substitution where die can't end the script.
+require_picker() {
+  [[ -t 0 && -t 2 ]] || die "No terminal to show the list on, name the profile and the region."
+  command -v fzf >/dev/null 2>&1 || die "Required command not found in PATH: fzf"
+}
+
+pick() {
+  fzf --ansi --no-multi --height=~60% --layout=reverse "${@}"
+}
+
+# Known regions of all profiles, or anything typed in.
+pick_region() {
+  local typed status=0
+  local -a regions
+  read -ra regions <<<"${REGIONS[*]}"
+
+  # fzf exits with 1 when the typed region isn't in the list, which is fine here.
+  typed="$(printf '%s\n' "${regions[@]}" | sort -u |
+    pick --print-query --prompt="Region for ${1}> ")" || status=$?
+  ((status <= 1)) || exit 130
+  printf '%s' "${typed##*$'\n'}"
+}
+
+# Add a region to the profile's line in regions.conf, or a line for a new profile in its
+# alphabetical place.
+remember_region() {
+  local line name text="" known="" new notes="" seen=""
+  # Plain byte order for the comparison below.
+  local LC_ALL=C
+  printf -v new '%-34s %s' "${1}" "${2}"
+  [[ " ${REGIONS[${1}]:-} " == *" ${2} "* ]] && return 0
+
+  if [[ -r "${CONFIG_FILE}" ]]; then
+    while IFS= read -r line || [[ -n "${line}" ]]; do
+      read -r name _ <<<"${line}"
+      if [[ -z "${name}" || "${name}" == "#"* ]]; then
+        # Comments stay with the line below them, those at the top are about the file.
+        if [[ -n "${seen}" ]]; then notes+="${line}"$'\n'; else text+="${line}"$'\n'; fi
+        continue
+      fi
+      seen=1
+      if [[ -z "${known}" && "${name}" == "${1}" ]]; then
+        line+=" ${2}" known=1
+      elif [[ -z "${known}" && "${name}" > "${1}" ]]; then
+        text+="${new}"$'\n' known=1
+      fi
+      text+="${notes}${line}"$'\n' notes=""
+    done <"${CONFIG_FILE}"
+    text+="${notes}"
+  else
+    text="# profile regions, filled by awsp and safe to edit, see regions.conf.example."$'\n'
+  fi
+  [[ -n "${known}" ]] || text+="${new}"$'\n'
+
+  if mkdir -p "${CONFIG_FILE%/*}" && printf '%s' "${text}" >"${CONFIG_FILE}"; then
+    log_info "Saved ${2} as a region of ${1}"
+  else
+    log_warn "Could not save the region to ${CONFIG_FILE}"
+  fi
+}
+
+# True when the access token of the profile's SSO session is still valid.
+has_valid_token() {
+  local file token now url="${START_URLS[${SESSIONS[${1}]}]:-}"
+  TZ=UTC printf -v now '%(%Y-%m-%dT%H:%M:%SZ)T' -1
+
+  for file in "${HOME}"/.aws/sso/cache/*.json; do
+    token="$(<"${file}")"
+    [[ "${token}" == *"\"${url}\""* && "${token}" == *'"accessToken"'* ]] || continue
+    [[ "${token}" =~ \"expiresAt\":\ *\"([^\"]+)\" && "${BASH_REMATCH[1]}" > "${now}" ]] && return 0
+  done
+  return 1
+}
+
+ensure_login() {
+  local error
+  local -a login=(aws sso login --profile "${1}")
+
+  [[ -n "${SESSIONS[${1}]:-}" ]] || return 0
+  has_valid_token "${1}" && return 0
+
+  # The CLI renews an expired token by itself as long as the session lives.
+  error="$(aws configure export-credentials --profile "${1}" 2>&1 >/dev/null)" && return 0
+  if [[ ! "${error}" =~ (SSO\ Token|token\ from\ sso|SSO\ session) ]]; then
+    log_warn "${error#"${error%%[![:space:]]*}"}"
+    return 0
+  fi
+
+  [[ "${usage_no_browser:-false}" == "true" || -n "${WSL_DISTRO_NAME:-}" ]] && login+=(--no-browser)
+  log_info "The SSO session is over, logging in..."
+  "${login[@]}" >&2 || die "AWS SSO login failed."
+}
+
+main() {
+  local profile="${usage_profile:-}" region="${usage_region:-}" line shown
+  local previous="${AWS_PROFILE:+${AWS_PROFILE} ${AWS_REGION:-}}" learn=""
+
+  if [[ "${profile}" == "off" ]]; then
+    tell_shell "unset AWS_PROFILE AWS_REGION AWS_DEFAULT_PROFILE AWS_DEFAULT_REGION ${STATIC_KEYS}; export AWSP_PREVIOUS=$(printf '%q' "${previous}")"
+    return
+  fi
+
+  load_profiles
+
+  if [[ "${usage_list:-false}" == "true" ]]; then
+    [[ "${usage_all:-false}" == "true" ]] || limit_to_repository
+    print_choices
+    return
+  fi
+
+  if [[ "${usage_remember:-false}" == "true" ]]; then
+    remember_region "${profile}" "${region}"
+    return
+  fi
+
+  case "${profile}" in
+  "")
+    require_picker
+    [[ "${usage_all:-false}" == "true" ]] || limit_to_repository
+    line="$(COLOR_LIST=1 print_choices | pick --prompt="AWS profile> ")" || exit 130
+    read -r profile region _ <<<"${line}"
+    [[ "${region}" == "-" ]] && region=""
+    ;;
+  .)
+    [[ "${DFR_TG_DIR:-}" == "${PWD}" && -n "${DFR_TG_PROFILE:-}" ]] ||
+      die "Not in a Terragrunt environment: no account.hcl above ${PWD}"
+    profile="${DFR_TG_PROFILE}" region="${region:-${DFR_TG_REGION:-}}"
+    learn=1
+    ;;
+  -)
+    read -r profile region <<<"${AWSP_PREVIOUS:-}" || true
+    [[ -n "${profile}" ]] || die "There is no previous profile in this shell."
+    ;;
+  *) ;;
+  esac
+
+  is_profile "${profile}" || die "Unknown AWS profile: ${profile}"
+
+  if [[ -z "${region}" ]]; then
+    region="${REGIONS[${profile}]:-}"
+    [[ -n "${region}" && "${region}" != *" "* ]] || require_picker
+    if [[ -z "${region}" ]]; then
+      region="$(pick_region "${profile}")"
+    elif [[ "${region}" == *" "* ]]; then
+      region="$(printf '%s\n' "${region// /$'\n'}" | pick --prompt="Region for ${profile}> ")" || exit 130
+    fi
+  fi
+  [[ "${region}" =~ ^[a-z]{2,}(-[a-z]+)+-[0-9]+$ ]] || die "Not an AWS region: ${region:-none given}"
+
+  ensure_login "${profile}"
+
+  tell_shell "unset AWS_DEFAULT_PROFILE AWS_DEFAULT_REGION ${STATIC_KEYS}; export AWS_PROFILE=$(printf '%q' "${profile}") AWS_REGION=${region} AWSP_PREVIOUS=$(printf '%q' "${previous}")"
+
+  shown="${profile}"
+  [[ "${profile}" =~ ${PROD_PATTERN} ]] && shown="${C_RED}${profile}${C_RESET}"
+  log_info "${shown} (${region})"
+
+  # A region named for once doesn't count when the profile already has one.
+  [[ -z "${learn}" && -n "${REGIONS[${profile}]:-}" ]] || remember_region "${profile}" "${region}"
+}
+
+main

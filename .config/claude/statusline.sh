@@ -112,7 +112,7 @@ clip() {
 DIRNAME=$(clip "${CURRENT_DIR##*/}" $((COLS / 3)))
 SESSION_DISPLAY=$(clip "${SESSION_NAME}" $((COLS / 4)))
 
-# --- Git info, cached for 5s per session ---
+# --- Git info, cached for 10s per session ---
 
 # Not /tmp: the name is predictable and /tmp is world-writable on Linux, so a
 # planted symlink would redirect the write below.

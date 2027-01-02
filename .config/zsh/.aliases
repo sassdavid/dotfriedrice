@@ -70,6 +70,19 @@ atlas() {
   fi
 }
 
+# Run a script that changes this shell. What the script writes to file descriptor
+# 3 is evaluated here, its normal output and fzf stay on the terminal.
+_dfr_run_env() {
+  local code="" ret=0
+  { code="$(DFR_ENV_FD=3 command "$@" 3>&1 >&4)" || ret=$?; } 4>&1
+  [[ -z "${code}" ]] || eval "${code}"
+  return "${ret}"
+}
+
+# The scripts are .local/bin/awsp and .local/bin/eks_context_manager.
+awsp() { _dfr_run_env awsp "$@"; }
+eks_context_manager() { _dfr_run_env eks_context_manager "$@"; }
+
 # Smart AWS SSO login function that uses --no-browser only in WSL2
 assol() {
   if [[ "$1" == "--no-browser" ]]; then
@@ -92,6 +105,7 @@ alias ge="rg '[\p{Emoji}--\p{Ascii}]'"
 alias drun='docker container run --rm -it -v "${PWD}":/app -w /app'
 
 alias k="kubectl"
+alias eks="eks_context_manager"
 alias tf="terraform"
 alias tg="terragrunt"
 alias g="git"

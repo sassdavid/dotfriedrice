@@ -1,0 +1,14 @@
+# awsp regions.
+#
+# There is no need to copy this file: awsp creates regions.conf in ~/.config/awsp and saves the
+# region of a profile when it had to ask for it. Editing it by hand is fine.
+#
+# regions.conf is gitignored: profile names are environment-specific and must not be committed.
+# AWSP_CONFIG overrides the location.
+#
+# The regions each AWS profile is used in, read literally and never sourced. The profiles
+# themselves come from ~/.aws/config, and awsp asks for the region of one that isn't here.
+#
+# profile     regions
+acme-dev      eu-west-1 eu-central-1
+acme-prod     eu-west-1

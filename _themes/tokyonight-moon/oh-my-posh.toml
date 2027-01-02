@@ -1,0 +1,13 @@
+extends = "config.toml"
+
+[palette]
+host = "#c099ff"
+path = "#82aaff"
+git = "#ffc777"
+aws = "#ff966c"
+kube = "#86e1fc"
+ok = "#c3e88d"
+warn = "#ff966c"
+bad = "#ff757f"
+dim = "#828bb8"
+dark = "#1e2030"

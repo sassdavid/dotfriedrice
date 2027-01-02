@@ -402,6 +402,41 @@ mise gets the GitHub token on its own too, through `github.credential_command`
 in [_mise/config.toml](./_mise/config.toml). `gh` has its own login, run
 `gh auth login` once per machine.
 
+#### Prompt, AWS profile and EKS cluster
+
+The prompt is [oh-my-posh](https://ohmyposh.dev/), configured in
+[.config/oh-my-posh/config.toml](./.config/oh-my-posh/config.toml). It shows the
+AWS profile of the shell, the account, region and stack of the current
+Terragrunt directory, and a prod cluster in red. Any other cluster shows up on
+the right while you type `k`, `kubectl`, `helm` or `k9s`. Once a command runs,
+only `❯` stays in front of it, plus the profile or cluster if that was prod. A
+theme change reaches shells that are already open after running `sz`.
+
+Two scripts choose what the shell works on. The choice only applies to the shell
+it was made in, a new window starts without one:
+
+```sh
+awsp                 # Pick an AWS profile and region (fzf).
+awsp .               # Take them from the current Terragrunt directory.
+eks                  # Pick an EKS cluster (fzf), short for eks_context_manager.
+eks .                # The cluster of the current Terragrunt stack.
+```
+
+`awsp off` and `eks off` clear it, `--help` lists the rest.
+
+Their lists are in `~/.config/awsp/regions.conf` and
+`~/.config/eks_context_manager/clusters.conf`, outside of git, and fill
+themselves: `awsp` asks for the region of a new profile once, and `eks` adds a
+cluster the first time you switch to it. `eks --sync` adds every cluster that
+runs in the accounts of your AWS profiles. It never removes one by itself, add
+`--prune` to pick the ones to drop.
+
+New windows have no cluster once `~/.kube/config` has no active context:
+
+```sh
+kubectl config unset current-context
+```
+
 ### 🪟 Extra WSL 2 steps
 
 In addition to the Linux side of things, there's a few config files that I have

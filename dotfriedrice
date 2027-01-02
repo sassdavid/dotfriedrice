@@ -1350,6 +1350,7 @@ create_initial_dirs() {
     "${XDG_CONFIG_HOME}/ghostty" \
     "${XDG_CONFIG_HOME}/git" \
     "${XDG_CONFIG_HOME}/gnupg" \
+    "${XDG_CONFIG_HOME}/oh-my-posh" \
     "${XDG_CONFIG_HOME}/tmux/plugins" \
     "${XDG_CONFIG_HOME}/zsh" \
     "${XDG_DATA_HOME}/fonts" \
@@ -2679,6 +2680,7 @@ set_theme() {
   _theme_link "${DOTFRIEDRICE_PATH}/_themes/${theme}/ghostty" "${XDG_CONFIG_HOME}/ghostty/theme"
   _theme_link "${DOTFRIEDRICE_PATH}/_themes/${theme}/k9s.yaml" "${XDG_CONFIG_HOME}/k9s/skins/theme.yaml"
   _theme_link "${DOTFRIEDRICE_PATH}/_themes/${theme}/nvim.lua" "${XDG_CONFIG_HOME}/nvim/lua/plugins/theme.lua"
+  _theme_link "${DOTFRIEDRICE_PATH}/_themes/${theme}/oh-my-posh.toml" "${XDG_CONFIG_HOME}/oh-my-posh/theme.toml"
   _theme_link "${DOTFRIEDRICE_PATH}/_themes/${theme}/tmux.conf" "${XDG_CONFIG_HOME}/tmux/theme.conf"
 
   if [ "${GUI_ENABLED}" == "1" ]; then

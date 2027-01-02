@@ -1,0 +1,147 @@
+#:schema https://raw.githubusercontent.com/JanDeDobbeleer/oh-my-posh/main/themes/schema.json
+#
+# The prompt. Colors are names here, their values are in _themes/*/oh-my-posh.toml,
+# which extends this file and is what .zshrc loads (~/.config/oh-my-posh/theme.toml).
+#
+# DFR_TG_* come from the chpwd hook in .zshrc, AWS_PROFILE usually from awsp and
+# KUBECONFIG from eks_context_manager.
+#
+# Left out on purpose: shell_integration (Ghostty injects its own).
+version = 4
+final_space = true
+
+# One background process per shell renders the prompts. Without it every command
+# starts about 25 ms later, because the transient prompt needs a process of its
+# own. It's a beta feature: POSH_DISABLE_STREAMING=1 turns it off for a shell.
+streaming = 100
+
+# What counts as prod, in the name of an AWS profile or a cluster. Change it in
+# awsp and eks_context_manager too (PROD_PATTERN). The slash is only needed here,
+# for the ARNs that kubectl has as cluster names.
+[var]
+prod = '(^|[/-])prod[0-9]*(-|$)'
+
+[[blocks]]
+type = "prompt"
+alignment = "left"
+
+  [[blocks.segments]]
+  type = "session"
+  style = "plain"
+  foreground = "p:host"
+  template = "{{ if .SSHSession }}<b>{{ .UserName }}@{{ .HostName }}</b> {{ end }}"
+
+  [[blocks.segments]]
+  type = "path"
+  style = "plain"
+  foreground = "p:path"
+  template = "<b>{{ .Path }}</b> "
+    [blocks.segments.options]
+    style = "full"
+
+  [[blocks.segments]]
+  type = "git"
+  style = "plain"
+  foreground = "p:git"
+  template = """
+({{ trunc 40 .HEAD }}\
+{{ if .BranchStatus }} {{ .BranchStatus }}{{ end }}\
+{{ if .Staging.Changed }} <p:ok>{{ .Staging.String }}</>{{ end }}\
+{{ if .Working.Changed }} <p:warn>{{ .Working.String }}</>{{ end }}) """
+    [blocks.segments.options]
+    branch_icon = ""
+    # Reads the status itself instead of running git, 15 to 25 ms faster. Still
+    # experimental, older versions than 33.7.1 get some .gitignore rules wrong.
+    native_status = true
+
+  # Account, region and stack of the current Terragrunt directory.
+  [[blocks.segments]]
+  type = "text"
+  alias = "Terragrunt"
+  style = "plain"
+  foreground = "p:dim"
+  foreground_templates = ['{{ if regexMatch .Var.prod .Env.DFR_TG_PROFILE }}p:bad{{ end }}']
+  template = """
+{{ if .Env.DFR_TG_PROFILE }}tg:{{ .Env.DFR_TG_PROFILE }}\
+{{ if .Env.DFR_TG_REGION }}/{{ .Env.DFR_TG_REGION }}{{ end }}\
+{{ if .Env.DFR_TG_STACK }}/{{ .Env.DFR_TG_STACK }}{{ end }} {{ end }}"""
+
+  # The warning means that the AWS CLI would talk to another account than
+  # Terragrunt does here.
+  [[blocks.segments]]
+  type = "aws"
+  style = "plain"
+  foreground = "p:aws"
+  foreground_templates = ['{{ if regexMatch .Var.prod .Profile }}p:bad{{ end }}']
+  template = """
+aws:{{ if and (eq .Profile .Env.DFR_TG_PROFILE) (eq .Region .Env.DFR_TG_REGION) }}same\
+{{ else }}{{ .Profile }}{{ if .Region }}/{{ .Region }}{{ end }}{{ end }} \
+{{ if and .AccountID .Env.DFR_TG_ACCOUNT (ne .AccountID .Env.DFR_TG_ACCOUNT) }}<p:dark,p:bad> other AWS account </>{{ end }}"""
+    [blocks.segments.options]
+    display_default = false
+
+  # Exported static keys win over AWS_PROFILE.
+  [[blocks.segments]]
+  type = "text"
+  alias = "AwsKeys"
+  style = "plain"
+  foreground = "p:dark"
+  background = "p:bad"
+  template = "{{ if .Env.AWS_ACCESS_KEY_ID }} static AWS keys {{ end }}"
+
+  # Prod clusters are always visible, the rest shows up in the tooltip below.
+  [[blocks.segments]]
+  type = "kubectl"
+  style = "plain"
+  foreground = "p:dark"
+  background = "p:bad"
+  template = """
+{{ if regexMatch .Var.prod .Cluster }} \
+k8s:{{ regexReplaceAll "^arn:.*:cluster/(.+?)(-EKS-cluster)?$" .Cluster "${1}" }}\
+{{ if .Namespace }}/{{ .Namespace }}{{ end }} {{ end }}"""
+
+  [[blocks.segments]]
+  type = "executiontime"
+  style = "plain"
+  foreground = "p:dim"
+  template = " {{ .FormattedMs }} "
+    [blocks.segments.options]
+    threshold = 5000
+    style = "round"
+
+  # The command gets its own line, the paths of Terragrunt units are long.
+  [[blocks.segments]]
+  type = "status"
+  style = "plain"
+  foreground = "p:ok"
+  foreground_templates = ["{{ if gt .Code 0 }}p:bad{{ end }}"]
+  template = "\n{{ if gt .Code 0 }}{{ .Code }} {{ end }}<b>❯</b>"
+    [blocks.segments.options]
+    always_enabled = true
+
+# What stays of the prompt once a command runs. Prod is kept, so that scrolling
+# back shows where a command ran (the Kubectl segment only has text then).
+#
+# Ctrl-C on a command line leaves 1 in $? instead of 130 with this (a TODO in
+# oh-my-posh), Ctrl-C on a running command is fine.
+[transient_prompt]
+foreground = "p:dim"
+foreground_templates = ["{{ if gt .Code 0 }}p:bad{{ end }}"]
+template = """
+{{ if regexMatch .Var.prod .Env.AWS_PROFILE }}<p:bad>aws:{{ .Env.AWS_PROFILE }}</> {{ end }}\
+{{ if and (ne .Env.DFR_TG_PROFILE .Env.AWS_PROFILE) (regexMatch .Var.prod .Env.DFR_TG_PROFILE) }}\
+<p:bad>tg:{{ .Env.DFR_TG_PROFILE }}</> {{ end }}\
+{{ if .Segments.Contains "Kubectl" }}<p:bad>{{ trim .Segments.Kubectl.Text }}</> {{ end }}\
+❯ """
+
+# Prod is in the prompt already. hide_if_segment would be the option for that, but
+# it does nothing while streaming is on (33.7.1).
+[[tooltips]]
+type = "kubectl"
+tips = ["k", "kubectl", "helm", "k9s"]
+style = "plain"
+foreground = "p:kube"
+template = """
+{{ if not (regexMatch .Var.prod .Cluster) }}\
+{{ regexReplaceAll "^arn:[^:]+:eks:([^:]+):[0-9]*:cluster/(.+?)(-EKS-cluster)?$" .Cluster "${2} (${1})" }}\
+{{ if .Namespace }} / {{ .Namespace }}{{ end }}{{ end }}"""

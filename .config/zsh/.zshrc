@@ -9,7 +9,10 @@ stty stop undef
 # Enable comments when working in an interactive shell.
 setopt interactive_comments
 
-# Prompt. Using single quotes around the PROMPT is very important, otherwise
+# Prompt, until oh-my-posh takes over at the end of this file. It stays when
+# oh-my-posh isn't installed.
+#
+# Using single quotes around the PROMPT is very important, otherwise
 # the git branch will always be empty. Using single quotes delays the
 # evaluation of the prompt. Also PROMPT is an alias to PS1.
 git_prompt() {
@@ -358,3 +361,61 @@ _dfr_init usage generate completion-init "$SHELL_NAME"
 
 # eval additional
 _dfr_init zoxide init --cmd cd "$SHELL_NAME"
+
+# Export <variable> with the value of <key> in the closest <file>.hcl at or above
+# the current directory, the one find_in_parent_folders would take.
+#
+#   _dfr_hcl_value <file> <key> <variable>
+_dfr_hcl_value() {
+  local dir="${PWD}"
+  while [[ "${dir}" == "${HOME}"/* ]]; do
+    if [[ -r "${dir}/${1}.hcl" ]]; then
+      # zsh puts the groups of =~ in match.
+      # shellcheck disable=SC2154
+      [[ $'\n'"$(<"${dir}/${1}.hcl")" =~ $'\n[ \t]*'"${2}"$'[ \t]*=[ \t]*"([^"$]+)"' ]] &&
+        export "${3}=${match[1]}"
+      return 0
+    fi
+    [[ -e "${dir}/.git" ]] && return 0
+    dir="${dir:h}"
+  done
+}
+
+# Tell the prompt, `awsp .` and `eks_context_manager .` which Terragrunt
+# environment the current directory belongs to. It runs on every cd, starts no
+# process and takes ~0.3ms there, next to nothing anywhere else.
+_dfr_terragrunt_context() {
+  unset DFR_TG_DIR DFR_TG_PROFILE DFR_TG_ACCOUNT DFR_TG_REGION DFR_TG_PROJECT DFR_TG_STACK
+
+  # A region or a stack without an account isn't a Terragrunt environment.
+  _dfr_hcl_value account aws_profile DFR_TG_PROFILE
+  [[ -n "${DFR_TG_PROFILE:-}" ]] || return 0
+
+  export DFR_TG_DIR="${PWD}"
+  _dfr_hcl_value account aws_account_id DFR_TG_ACCOUNT
+  _dfr_hcl_value region aws_region DFR_TG_REGION
+  _dfr_hcl_value project project DFR_TG_PROJECT
+  _dfr_hcl_value stack stack DFR_TG_STACK
+}
+autoload -Uz add-zsh-hook
+add-zsh-hook chpwd _dfr_terragrunt_context
+_dfr_terragrunt_context
+
+# Prompt. Not through _dfr_init: the script holds an ID of this shell. --strict
+# makes it look oh-my-posh up in PATH, the default is mise's versioned path,
+# which is gone after an upgrade while older shells still run.
+if [[ -t 0 && -n "${commands[oh-my-posh]:-}" && -r "${XDG_CONFIG_HOME}/oh-my-posh/theme.toml" ]]; then
+  eval "$(oh-my-posh init zsh --strict --config "${XDG_CONFIG_HOME}/oh-my-posh/theme.toml")"
+
+  # Take the tooltip away once its command is gone. oh-my-posh only does that in
+  # backward-delete-char (33.7.1), not for Ctrl-W, Ctrl-U and the Vim key binds.
+  _dfr_clear_tooltip() {
+    [[ -n "${RPROMPT:-}" && -n "${_omp_tooltip_command:-}" ]] || return 0
+    local text="${BUFFER#"${BUFFER%%[![:space:]]*}"}"
+    [[ "${text%%[[:space:]]*}" != "${_omp_tooltip_command}" ]] || return 0
+    RPROMPT="" _omp_tooltip_command=""
+    zle .reset-prompt
+  }
+  autoload -Uz add-zle-hook-widget
+  add-zle-hook-widget line-pre-redraw _dfr_clear_tooltip
+fi

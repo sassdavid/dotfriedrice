@@ -1,0 +1,16 @@
+# eks_context_manager clusters.
+#
+# There is no need to copy this file: eks_context_manager creates clusters.conf in
+# ~/.config/eks_context_manager, adds each cluster you switch to, and --sync adds all that run.
+# New ones go to their alphabetical place. Editing it by hand is fine, for example for a
+# better name.
+#
+# clusters.conf is gitignored: profile and project names are environment-specific and must not
+# be committed. EKS_CONTEXT_MANAGER_CONFIG overrides the location.
+#
+# One cluster per line, read literally and never sourced.
+# The project and the stack are the values of the cluster's Project and Stack tags.
+#
+# name        profile       region        project  stack
+acme-dev1     acme-dev      eu-west-1     acme     dev1
+acme-prod     acme-prod     eu-west-1     acme     prod
