@@ -323,7 +323,6 @@ if [[ -t 0 ]]; then
   _dfr_comp k9s completion zsh
   _dfr_comp kafkactl completion zsh
   _dfr_comp kubectl completion zsh
-  _dfr_comp mise completion zsh
   _dfr_comp op completion zsh
   _dfr_comp --bash pkl shell-completion zsh
   _dfr_comp relgap completion zsh

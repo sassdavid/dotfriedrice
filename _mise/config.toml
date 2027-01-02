@@ -33,11 +33,13 @@ minimum_release_age = "0s"
 # Keep the links to the tools' agent skills in ~/.claude/skills on the current version.
 [settings.skills]
 auto_sync = true
+builtin_sync = false
 global_dirs = [".claude/skills"]
 prune = true
 
 # Cached by _dfr_comp in .zshrc; mise's own stubs are slower (~18-40ms per <Tab>).
 # After a mise upgrade, list new ones: mise hook-env -s zsh --force | grep '^#compdef'
+# mise itself stays on, caching it gains nothing.
 [completions]
 argocd = false
 cosign = false

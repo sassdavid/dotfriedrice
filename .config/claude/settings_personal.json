@@ -27,9 +27,6 @@
     "terraform",
     "terragrunt-docs"
   ],
-  "skillOverrides": {
-    "mise": "off"
-  },
   "deniedMcpServers": [
     {
       "serverName": "plugin:aws-core:aws-mcp"
